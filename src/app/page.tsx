@@ -1817,52 +1817,137 @@ function NovaBidPanel() {
 
 type EotOpen = null | "nova" | "practice";
 const eotProofStats = [{ n: 9, pre: "", label: "applications" }, { n: 6, pre: "< ", label: "months, platform included" }, { n: 74, pre: "", label: "features delivered" }];
-const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; width: number; previewZoom: number; liveZoom: number; textCol: number; scroll: boolean }[] = [
-  { id: "nova", name: "Nova", tag: "Pricing \u00B7 Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", width: 1100, previewZoom: 0.68, liveZoom: 1, textCol: 400, scroll: false },
-  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement \u00B7 Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", width: 1700, previewZoom: 0.44, liveZoom: 1.17, textCol: 340, scroll: true },
+// previewWidth: the layout width the collapsed thumbnail is drawn at before it is scaled to fit its box
+const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; previewWidth: number; liveZoom: number; textCol: number; scroll: boolean }[] = [
+  { id: "nova", name: "Nova", tag: "Pricing · Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", previewWidth: 940, liveZoom: 1, textCol: 400, scroll: false },
+  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement · Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", previewWidth: 1380, liveZoom: 1.26, textCol: 340, scroll: true },
 ];
+
+// Collapsed-card thumbnail: draws the whole panel at a fixed layout width and scales it uniformly to fit the box. No crop, no fade.
+function EotFitPreview({ width, children }: { width: number; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ s: 0.5, h: 0, ready: false });
+  useLayoutEffect(() => {
+    const o = box.current, c = inner.current;
+    if (!o || !c) return;
+    const calc = () => {
+      const W = o.clientWidth, H = o.clientHeight, h = c.offsetHeight;
+      if (!W || !H || !h) return;
+      const sc = Math.min(W / width, H / h);
+      setFit((prev) => (prev.ready && prev.h === h && Math.abs(prev.s - sc) < 0.0005 ? prev : { s: sc, h, ready: true }));
+    };
+    calc();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
+    ro?.observe(o);
+    ro?.observe(c);
+    return () => ro?.disconnect();
+  }, [width]);
+  return (
+    <div ref={box} data-eot-preview aria-hidden="true" inert style={{ position: "relative", flex: "1 1 0", minHeight: 0, pointerEvents: "none" }}>
+      <div ref={inner} style={{ position: "absolute", top: 0, left: "50%", width, marginLeft: -(width * fit.s) / 2, transform: `scale(${fit.s})`, transformOrigin: "0 0", visibility: fit.ready ? "visible" : "hidden" }}>{children}</div>
+    </div>
+  );
+}
+
+// Expanded-card frame that scrolls inside the card. Its visible area is trimmed so the bottom edge falls in a gap
+// between lines of content (never through a figure), with a fade and a hint while there is more below.
+function EotScrollFrame({ zoom, label, children }: { zoom: number; label: string; children: React.ReactNode }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState<number | null>(null);
+  const [more, setMore] = useState(true);
+  useLayoutEffect(() => {
+    const w = wrap.current, sc = scroller.current, c = content.current;
+    if (!w || !sc || !c) return;
+    const calc = () => {
+      const avail = w.clientHeight;
+      if (!avail) return;
+      const k = w.getBoundingClientRect().height / avail || 1; // on-screen px per layout px (the deck is scaled)
+      const top = c.getBoundingClientRect().top;
+      const spans: [number, number][] = [];
+      const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (walker.nextNode()) {
+        if (!walker.currentNode.textContent?.trim()) continue;
+        range.selectNodeContents(walker.currentNode);
+        const r = range.getBoundingClientRect();
+        if (r.height) spans.push([(r.top - top) / k, (r.bottom - top) / k]);
+      }
+      const total = c.getBoundingClientRect().height / k;
+      let best = avail;
+      if (total > avail + 1) {
+        for (let h = avail; h > avail - 120; h--) { if (!spans.some(([t0, b0]) => t0 < h + 1 && b0 > h - 1)) { best = h; break; } }
+      }
+      setCut((prev) => (prev === best ? prev : best));
+      setMore(total > best + 1 && sc.scrollTop + best < total - 2);
+    };
+    calc();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
+    ro?.observe(w);
+    ro?.observe(c);
+    return () => ro?.disconnect();
+  }, []);
+  const onScroll = () => { const sc = scroller.current; if (sc) setMore(sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2); };
+  return (
+    <div ref={wrap} onClick={(ev) => ev.stopPropagation()} style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch", cursor: "default" }}>
+      <div ref={scroller} data-eot-scroll="" tabIndex={0} role="region" aria-label={label} onScroll={onScroll} style={{ position: "absolute", top: 0, left: 0, right: 0, height: cut ?? "100%", overflowX: "hidden", overflowY: "auto", borderRadius: 12 }}>
+        <div ref={content} style={{ zoom }}>{children}</div>
+      </div>
+      {more && cut !== null && (
+        <>
+          <span aria-hidden="true" data-eot-fade style={{ position: "absolute", left: 0, right: 0, top: cut - 32, height: 32, borderRadius: "0 0 12px 12px", background: "linear-gradient(rgba(248,250,252,0), #F8FAFC)", pointerEvents: "none" }} />
+          <span aria-hidden="true" data-eot-more style={{ position: "absolute", right: 14, top: cut - 40, fontSize: 16, fontWeight: 700, lineHeight: "26px", color: "#FFFFFF", background: "#0F2A52", borderRadius: 999, padding: "2px 14px", pointerEvents: "none", boxShadow: "0 4px 14px rgba(0,0,0,0.3)" }}>Scroll for more</span>
+        </>
+      )}
+    </div>
+  );
+}
 
 // Scene 3: proof stats and two pilot cards that expand to a live visual. Expansion state lives in the presenter so Esc can collapse first.
 function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
   const [ref, inView] = useInViewOnce<HTMLDivElement>(0.2);
   const p = useCountUp(inView, 1400);
-  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 3 }}>{text}</span>;
+  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 2 }}>{text}</span>;
+  const chip: React.CSSProperties = { fontSize: 16, fontWeight: 600, lineHeight: "22px", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" };
   return (
-    <div ref={ref}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, marginBottom: 16 }}>
-        {eotProofStats.map((st) => (
-          <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", gap: 14, background: "rgba(16,34,66,0.6)", border: "1px solid rgba(45,212,191,0.3)", borderRadius: 12, padding: "10px 24px" }}>
+    <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", height: 64, boxSizing: "border-box", background: "rgba(16,34,66,0.6)", border: "1px solid rgba(45,212,191,0.3)", borderRadius: 12 }}>
+        {eotProofStats.map((st, i) => (
+          <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 14, padding: "6px 20px", borderLeft: i ? "1px solid rgba(45,212,191,0.25)" : "none" }}>
             <span style={srOnly}>{st.pre + st.n + " " + st.label}</span>
-            <span aria-hidden="true" style={{ fontSize: 52, fontWeight: 700, letterSpacing: -1, lineHeight: 1.1, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.pre + Math.round(st.n * p)}</span>
-            <span aria-hidden="true" style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>{st.label}</span>
+            <span aria-hidden="true" style={{ fontSize: 44, fontWeight: 700, letterSpacing: -0.8, lineHeight: "50px", color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.pre + Math.round(st.n * p)}</span>
+            <span aria-hidden="true" style={{ fontSize: 21, fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap" }}>{st.label}</span>
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: 18, height: 580 }}>
+      <div data-eot-cardrow style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18 }}>
         {eotProofCards.map((c) => {
           const isOpen = open === c.id;
           if (open && !isOpen) return null;
           const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard light />;
           return (
-            <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 12, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "18px 22px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
-              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? `0 0 ${c.textCol}px` : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: "flex-start" }}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
-                  <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5 }}>{c.name}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" }}>{c.tag}</span>
+            <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 14, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "16px 22px 18px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
+              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? `0 0 ${c.textCol}px` : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: isOpen ? "flex-start" : "stretch" }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px 12px", flexWrap: isOpen ? "wrap" : "nowrap", marginBottom: 8 }}>
+                  <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.2 }}>{c.name}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: isOpen ? "wrap" : "nowrap" }}>
+                    <span style={{ ...chip, fontFamily: MONO, letterSpacing: 0.4, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)" }}>{c.tag}</span>
+                    <span data-eot-hint style={{ ...chip, color: "#D0DAE6", background: "rgba(184,200,218,0.12)", border: "1px solid rgba(184,200,218,0.3)" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
+                  </span>
                 </span>
-                <span style={{ display: "block", fontSize: 19, lineHeight: 1.4, color: "#E2EAF2", marginBottom: isOpen ? 18 : 8 }}>{label("What it does")}{c.what}</span>
-                <span style={{ display: "block", fontSize: 19, lineHeight: 1.4, color: "#E2EAF2" }}>{label("Why it matters")}{c.why}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: isOpen ? 22 : 8, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
+                <span style={{ display: "block", fontSize: 20, lineHeight: 1.38, color: "#E2EAF2", marginBottom: isOpen ? 18 : 8 }}>{label("What it does")}{c.what}</span>
+                <span style={{ display: "block", fontSize: 20, lineHeight: 1.38, color: "#E2EAF2" }}>{label("Why it matters")}{c.why}</span>
               </button>
-              {isOpen ? (
-                <div onClick={(ev) => ev.stopPropagation()} data-eot-scroll={c.scroll ? "" : undefined} tabIndex={c.scroll ? 0 : undefined} role={c.scroll ? "region" : undefined} aria-label={c.scroll ? c.name + " dashboard, scrollable" : undefined} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflowX: "hidden", overflowY: c.scroll ? "auto" : "hidden", display: "flex", alignItems: c.scroll ? "flex-start" : "center" }}>
+              {isOpen ? (c.scroll ? (
+                <EotScrollFrame zoom={c.liveZoom} label={c.name + " dashboard, scrollable"}>{visual}</EotScrollFrame>
+              ) : (
+                <div onClick={(ev) => ev.stopPropagation()} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflow: "hidden", display: "flex", alignItems: "center" }}>
                   <div style={{ width: "100%", zoom: c.liveZoom }}>{visual}</div>
                 </div>
-              ) : (
-                <div aria-hidden="true" inert style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 10, pointerEvents: "none" }}>
-                  <div style={{ width: c.width, zoom: c.previewZoom }}>{visual}</div>
-                  <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 48, background: "linear-gradient(rgba(13,28,56,0), rgba(13,28,56,0.95))" }} />
-                </div>
+              )) : (
+                <EotFitPreview width={c.previewWidth}>{visual}</EotFitPreview>
               )}
             </div>
           );
@@ -2219,10 +2304,9 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       </div>
     ) },
     { id: "e-solving", wide: true, render: () => (
-      <div>
-        {eyebrow("03 \u00B7 Proof")}
-        {title("What problems is Bolt solving today?", true)}
-        <div className="bolt-anim" style={rise(0.15)}><EotSolving open={eotOpen} onToggle={(id) => setEotOpen((cur) => (cur === id ? null : id))} /></div>
+      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div>{eyebrow("03 \u00B7 Proof")}{title("What problems is Bolt solving today?", true)}</div>
+        <div className="bolt-anim" style={{ ...rise(0.15), flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><EotSolving open={eotOpen} onToggle={(id) => setEotOpen((cur) => (cur === id ? null : id))} /></div>
       </div>
     ) },
     { id: "e-value", wide: true, render: () => (
