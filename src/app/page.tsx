@@ -2265,8 +2265,8 @@ function EotChanges() {
   const [reveal, setReveal] = useState(reduced ? 2 : 0);
   const [focused, setFocused] = useState(false);
   useEffect(() => {
-    if (reduced) { setWeek(EOT_WEEKS); setReveal(2); return; }
     if (manual) return;
+    if (reduced) { setWeek(EOT_WEEKS); setReveal(2); return; }
     let raf = 0, timer = 0;
     const start = performance.now();
     setHeld(false);
@@ -2320,9 +2320,9 @@ function EotChanges() {
   return (
     <div data-eot-reveal={reveal} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
       <div style={{ marginTop: 24, flexShrink: 0 }}>
-        <div style={{ height: 44, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
-            <span aria-hidden="true" data-eot-week style={{ fontFamily: MONO, fontSize: 28, lineHeight: "34px", fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: 170 }}>{"Week " + shownWeek}</span>
+        <div style={{ height: 52, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+            <span aria-hidden="true" data-eot-week style={{ fontFamily: MONO, fontSize: 40, lineHeight: "48px", fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: 236 }}>{"Week " + shownWeek}</span>
             <span data-demo-control style={{ fontSize: 18, lineHeight: "24px", color: "#B8C8DA" }}>Drag the timeline to compare</span>
           </div>
           <BoltButton data-demo-control onClick={replay} style={{ background: "transparent", padding: "8px 14px" }}>
@@ -2342,11 +2342,12 @@ function EotChanges() {
                 <span data-eot-guide className="bolt-anim" style={{ ...guide, left: pct(EOT_PROTO), top: 18, height: boltTop - 4 - 18 }} />
                 <span data-eot-guide className="bolt-anim" style={{ ...guide, left: pct(EOT_DEV), top: 18, height: Y.trad - 5 - 18 }} />
                 <span data-eot-bracket={bracket ? "on" : "off"} className="bolt-anim" style={{ position: "absolute", left: pct(EOT_PROTO), width: pct(EOT_DEV - EOT_PROTO), top: 8, height: 10, boxSizing: "border-box", borderTop: "2px solid #2DD4BFB3", borderLeft: "2px solid #2DD4BFB3", borderRight: "2px solid #2DD4BFB3", marginTop: 0, clipPath: bracket ? "inset(0 0 0 0)" : "inset(0 100% 0 0)", transition: reduced ? "none" : "clip-path 650ms cubic-bezier(.4,0,.2,1) 200ms", zIndex: 2 }} />
+                {[6, 12, 18, 24].map((w) => <span key={w} data-eot-week-guide style={{ position: "absolute", left: pct(w), top: Y.trad - 8, height: trackH - Y.trad + 8, width: 1, marginLeft: -0.5, background: "#B8C8DA", opacity: 0.14, zIndex: 0 }} />)}
                 {lane(eotTlTrad, "#B8C8DA", Y.trad)}
                 {lane(eotTlBolt, BOLT_COLOR, boltTop)}
                 <p data-eot-trad-status style={{ position: "absolute", left: 0, top: tradBot + 8, margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 500, color: "#D0DAE6", whiteSpace: "nowrap", zIndex: 1 }}>{tradText}</p>
                 <span data-eot-marker style={{ position: "absolute", top: Y.trad - 5, height: Y.lane + 5 + 36, left: pct(EOT_DEV), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF", zIndex: 2 }} />
-                <span data-eot-marker-label style={{ position: "absolute", top: tradBot + 8, right: `calc(100% - ${pct(EOT_DEV)})`, paddingRight: 9, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>Development starts</span>
+                <span data-eot-marker-label style={{ position: "absolute", top: tradBot + 8, right: `calc(100% - ${pct(EOT_DEV)})`, paddingRight: 10, fontSize: 22, lineHeight: "28px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>Development starts</span>
                 {narrow.map((p, k) => {
                   const mid = boltTop - Y.lead + 11 + k * 22;
                   return (
@@ -2359,7 +2360,7 @@ function EotChanges() {
                 <p data-eot-bolt-status style={{ position: "absolute", left: 0, top: boltBot + 6, margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 500, color: "#D0DAE6", whiteSpace: "nowrap" }}>{boltText}</p>
                 <span data-eot-tick style={{ position: "absolute", top: boltTop - 4, height: Y.lane + 4 + 28, left: pct(EOT_PROTO), width: 2, marginLeft: -1, borderRadius: 1, background: BOLT_COLOR, zIndex: 2 }} />
                 {held && !reduced && <span key={run} className="bolt-anim" data-eot-halo style={{ position: "absolute", top: boltTop - 4, height: Y.lane + 4 + 28, left: pct(EOT_PROTO), width: 2, marginLeft: -1, borderRadius: 1, boxShadow: `0 0 16px 5px ${BOLT_COLOR}`, animation: "eotHalo 380ms ease-out both", zIndex: 2 }} />}
-                {proto && <p data-eot-result style={{ position: "absolute", left: `calc(${pct(EOT_PROTO)} + 9px)`, top: boltBot + 4, margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: BOLT_COLOR, whiteSpace: "nowrap" }}>{boltResult}</p>}
+                {proto && <p data-eot-result style={{ position: "absolute", left: `calc(${pct(EOT_PROTO)} + 9px)`, top: boltBot + 4, margin: 0, fontSize: 22, lineHeight: "28px", fontWeight: 700, color: BOLT_COLOR, whiteSpace: "nowrap" }}>{boltResult}</p>}
               </div>
               <div aria-hidden="true" data-eot-playhead style={{ position: "absolute", top: Y.trad - 8, height: boltBot - Y.trad + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none", zIndex: 3 }}>
                 <span style={{ position: "absolute", top: -10, left: -9, width: 20, height: 20, boxSizing: "border-box", borderRadius: "50%", background: BOLT_COLOR, border: "3px solid #FFFFFF", boxShadow: `0 0 16px ${BOLT_COLOR}` }} />
@@ -2375,16 +2376,19 @@ function EotChanges() {
                 style={{ position: "absolute", left: 0, right: 0, top: Y.trad - 14, width: "100%", height: boltBot - Y.trad + 14, margin: 0, opacity: 0, cursor: "ew-resize", zIndex: 4 }}
               />
             </div>
-            <div aria-hidden="true" style={{ position: "relative", height: 24, marginTop: 2 }}>
+            <div aria-hidden="true" data-eot-axis style={{ position: "relative", height: 44, marginTop: 2 }}>
               {[0, 6, 12, 18, 24, 30].map((w) => (
-                <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === EOT_WEEKS ? "translateX(-100%)" : "translateX(-50%)", fontSize: 16, lineHeight: "24px", color: "#B8C8DA", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === EOT_WEEKS ? w + " wk" : "" + w}</span>
+                <React.Fragment key={w}>
+                  <span data-eot-axis-tick style={{ position: "absolute", left: pct(w), top: 0, width: 2, height: 10, marginLeft: w === 0 ? 0 : w === EOT_WEEKS ? -2 : -1, background: "#B8C8DA" }} />
+                  <span data-eot-axis-label style={{ position: "absolute", left: pct(w), top: 14, transform: w === 0 ? "none" : w === EOT_WEEKS ? "translateX(-100%)" : "translateX(-50%)", fontSize: 24, lineHeight: "30px", fontWeight: 600, color: "#E2EAF2", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === EOT_WEEKS ? w + " wk" : "" + w}</span>
+                </React.Fragment>
               ))}
             </div>
           </div>
         </div>
         <p style={{ margin: "6px 0 0", textAlign: "right", fontSize: 16, lineHeight: "24px", color: "#B8C8DA" }}>{"Illustrative: approval about three months; six to seven months before development starts."}</p>
       </div>
-      <div className="bolt-anim" style={{ flex: 1, minHeight: 0, margin: "40px 0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, opacity: reveal >= 1 ? 1 : 0, transition: "opacity 240ms ease-out" }}>
+      <div className="bolt-anim" style={{ flex: 1, minHeight: 0, margin: "16px 0 40px", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, opacity: reveal >= 1 ? 1 : 0, transition: "opacity 240ms ease-out" }}>
         {eotOutcomes.map((o) => (
           <div key={o.head} data-eot-outcome style={{ ...EOT_SURFACE, borderTop: `3px solid ${BOLT_COLOR}`, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
             <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{o.head}</p>
