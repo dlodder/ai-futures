@@ -2074,6 +2074,7 @@ function EotWhat() {
 // ============================================================
 const EOT_CSS = `
 @keyframes eotIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes eotPulseUp { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(var(--eot-rise)); } }
 @keyframes eotFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
@@ -2145,20 +2146,122 @@ function EotFitCanvas({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Title scene stack: the Bolt hero stack redrawn for this deck. Blue data slab and cells, teal build layer, larger labels,
+// a fixed glow and no recurring particles. Plain: the layers separate once, then hold. Assemble: they light and separate from the base up.
+function EotStack({ width = 460, assemble = false }: { width?: number; assemble?: boolean }) {
+  const reduced = useEotReduced();
+  // stage 0: compressed. 1: Bolt Data lit. 2: Bolt Build separated and lit. 3: Applications out and lit.
+  const [stage, setStage] = useState(reduced ? 3 : 0);
+  useEffect(() => {
+    if (reduced) { setStage(3); return; }
+    setStage(0);
+    const at = assemble ? [500, 950, 1400] : [360, 360, 360];
+    const ids = at.map((ms, i) => window.setTimeout(() => setStage((v) => Math.max(v, i + 1)), ms));
+    return () => ids.forEach((t) => window.clearTimeout(t));
+  }, [reduced, assemble]);
+  const cx = 112, w = 84, h = 34;
+  const BLUE = "#60A5FA", TEAL = BOLT_COLOR;
+  const slab = (y: number, color: string, t: number) => (
+    <g>
+      <polygon points={`${cx - w},${y} ${cx},${y + h} ${cx},${y + h + t} ${cx - w},${y + t}`} fill={color} fillOpacity={0.16} stroke={color} strokeOpacity={0.5} />
+      <polygon points={`${cx},${y + h} ${cx + w},${y} ${cx + w},${y + t} ${cx},${y + h + t}`} fill={color} fillOpacity={0.26} stroke={color} strokeOpacity={0.5} />
+      <polygon points={`${cx},${y - h} ${cx + w},${y} ${cx},${y + h} ${cx - w},${y}`} fill={color} fillOpacity={0.26} stroke={color} strokeWidth={1.6} />
+    </g>
+  );
+  const face = (y: number) => `matrix(${w / 2}, ${h / 2}, ${-w / 2}, ${h / 2}, ${cx}, ${y})`;
+  const cube = (x: number, y: number) => {
+    const cw = 16, ch = 8, ct = 16;
+    return (
+      <g key={`${x}-${y}`}>
+        <polygon points={`${x - cw},${y} ${x},${y + ch} ${x},${y + ch + ct} ${x - cw},${y + ct}`} fill="#3B82F6" fillOpacity={0.35} stroke="#3B82F6" />
+        <polygon points={`${x},${y + ch} ${x + cw},${y} ${x + cw},${y + ct} ${x},${y + ch + ct}`} fill="#3B82F6" fillOpacity={0.55} stroke="#3B82F6" />
+        <polygon points={`${x},${y - ch} ${x + cw},${y} ${x},${y + ch} ${x - cw},${y}`} fill="#93C5FD" fillOpacity={0.7} stroke="#3B82F6" />
+      </g>
+    );
+  };
+  // y: drawn position. end: resting offset once separated. packed: offset while compressed (assemble starts with Bolt Data already in place).
+  const layers = [
+    { id: "data", n: 1, y: 190, end: 20, packed: assemble ? 20 : 0, title: "Bolt Data", sub: "Governed data", color: BLUE },
+    { id: "bolt", n: 2, y: 126, end: 0, packed: assemble ? 40 : 0, title: "Bolt Build", sub: "Build fast with AI", color: TEAL },
+    { id: "apps", n: 3, y: 62, end: -22, packed: assemble ? 52 : 0, title: "Applications", sub: "Built by the business", color: BLUE },
+  ];
+  const move = `transform 480ms ${EOT_EASE}, opacity 480ms ${EOT_EASE}`;
+  return (
+    <svg role="img" aria-label="Applications built with Bolt Build, which runs on Bolt Data" data-eot-stack={stage} viewBox="0 -20 370 290" style={{ width, height: "auto", display: "block", overflow: "visible" }}>
+      <defs>
+        <radialGradient id="eotStackGlow" cx="35%" cy="55%" r="55%">
+          <stop offset="0%" stopColor={TEAL} stopOpacity={0.28} />
+          <stop offset="100%" stopColor={TEAL} stopOpacity={0} />
+        </radialGradient>
+        <filter id="eotStackBlur" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="13" /></filter>
+      </defs>
+      <ellipse cx={112} cy={140} rx={108} ry={100} fill="url(#eotStackGlow)" opacity={0.55} />
+      {layers.map((l) => {
+        const out = assemble ? stage >= l.n : stage >= 1;
+        const lit = assemble ? stage >= l.n : true;
+        return (
+          <g key={l.id}>
+            {assemble && <ellipse className="bolt-anim" cx={cx} cy={l.y + l.end} rx={78} ry={30} fill={TEAL} filter="url(#eotStackBlur)" style={{ opacity: lit ? 0.25 : 0, transition: `opacity 480ms ${EOT_EASE}` }} />}
+            <g className="bolt-anim" data-eot-layer={l.id} style={{ transform: `translateY(${out ? l.end : l.packed}px)`, opacity: lit ? 1 : 0.3, transition: move }}>
+              {l.id === "apps" ? (
+                <g>{cube(80, 54)}{cube(112, 40)}{cube(144, 54)}{cube(112, 68)}</g>
+              ) : l.id === "bolt" ? (
+                <g>
+                  {slab(l.y, TEAL, 10)}
+                  <g transform={face(l.y)}>
+                    {["M -0.92 -0.32 H -0.42", "M 0.42 0.32 H 0.92", "M -0.32 0.92 V 0.42", "M 0.32 -0.92 V -0.42", "M -0.92 0.4 H -0.55 V 0.62", "M 0.92 -0.4 H 0.55 V -0.62"].map((d) => (
+                      <path key={d} d={d} fill="none" stroke={TEAL} strokeOpacity={0.75} strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
+                    ))}
+                    {[[-0.42, -0.32], [0.42, 0.32], [-0.32, 0.42], [0.32, -0.42], [-0.55, 0.62], [0.55, -0.62]].map(([u, v]) => <circle key={`${u}${v}`} cx={u} cy={v} r={0.05} fill={TEAL} />)}
+                  </g>
+                  <ellipse cx={cx} cy={l.y} rx={22} ry={9} fill={TEAL} fillOpacity={0.25} />
+                  <g transform={`translate(${cx - 12.5}, ${l.y - 21}) scale(1.05)`}>
+                    <path d="M13 2 4.5 13H12l-1 9 8.5-11H12l1-9Z" fill={TEAL} fillOpacity={0.9} stroke="#ECFEFF" strokeWidth={1.3} strokeLinejoin="round" />
+                  </g>
+                </g>
+              ) : (
+                <g>
+                  {slab(l.y + 14, BLUE, 4)}{slab(l.y + 7, BLUE, 4)}{slab(l.y, BLUE, 4)}
+                  <g transform={face(l.y)}>
+                    {dataLayer.map((d, k) => {
+                      const c = k % 4, r = Math.floor(k / 4);
+                      return <rect key={d.id} x={-0.78 + c * 0.4} y={-0.42 + r * 0.46} width={0.3} height={0.36} rx={0.05} fill="#93C5FD" fillOpacity={(c + r) % 2 ? 0.65 : 0.35} stroke="#93C5FD" strokeWidth={0.8} vectorEffect="non-scaling-stroke" />;
+                    })}
+                  </g>
+                </g>
+              )}
+            </g>
+            <g className="bolt-anim" data-eot-layer-label={l.id} style={{ opacity: lit ? 1 : 0, transition: `opacity 300ms ease-out` }}>
+              <line x1={cx + w + 4} y1={l.y + l.end} x2={212} y2={l.y + l.end} stroke={l.color} strokeOpacity={0.9} strokeDasharray="3 3" />
+              <text x={218} y={l.y + l.end - 3} fontSize={16} fontWeight={700} fill="#FFFFFF" fontFamily="DM Sans, sans-serif">{l.title}</text>
+              <text x={218} y={l.y + l.end + 16} fontSize={14} fill="#B8C8DA" fontFamily="DM Sans, sans-serif">{l.sub}</text>
+            </g>
+          </g>
+        );
+      })}
+      {assemble && !reduced && [{ n: 2, from: 196, rise: -64 }, { n: 3, from: 118, rise: -70 }].map((pl) => stage >= pl.n && (
+        <ellipse key={pl.n} className="bolt-anim" data-eot-pulse aria-hidden="true" cx={cx} cy={pl.from} rx={30} ry={11} fill={TEAL} filter="url(#eotStackBlur)" style={{ ["--eot-rise" as string]: pl.rise + "px", animation: `eotPulseUp 450ms ${EOT_EASE} both` } as React.CSSProperties} />
+      ))}
+    </svg>
+  );
+}
+
 const eotSceneIds = ["e-title", "e-what", "e-changes", "e-solving", "e-value"] as const;
 type EotSceneId = (typeof eotSceneIds)[number];
 
 function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
   const col: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
   if (id === "e-title") return (
-    // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line
-    <div style={{ flex: 1, display: "flex", gap: 64, alignItems: "center", justifyContent: "space-between" }}>
-      <div className="bolt-anim" style={{ flex: "1 1 0", minWidth: 0, ...eotEnter(0) }}>
-        <p style={{ fontFamily: MONO, fontSize: 20, fontWeight: 600, letterSpacing: 1.8, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS · Application layer"}</p>
-        <h2 style={{ fontSize: 112, lineHeight: 1.05, letterSpacing: -2.4, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
-        <p style={{ fontSize: 30, lineHeight: 1.5, color: "#D0DAE6", margin: "32px 0 0", maxWidth: 760 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+    // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line. A quieter opener: 1144px centred composition.
+    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div data-eot-opener style={{ width: 1144, display: "flex", gap: 48, alignItems: "center" }}>
+        <div className="bolt-anim" style={{ flex: "1 1 0", minWidth: 0, ...eotEnter(0) }}>
+          <p style={{ fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
+          <h2 style={{ fontSize: 80, lineHeight: "84px", fontWeight: 700, letterSpacing: -1.5, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
+          <p style={{ fontSize: 24, lineHeight: "36px", color: "#D0DAE6", margin: "24px 0 0", maxWidth: 590, textWrap: "balance" }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+        </div>
+        <div style={{ flex: "0 0 460px" }}><EotStack width={460} /></div>
       </div>
-      <div className="bolt-anim" style={{ ...eotEnter(80), flex: "0 0 620px" }}><BoltHeroStack autoExplode maxWidth={620} /></div>
     </div>
   );
   if (id === "e-what") return (
