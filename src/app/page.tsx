@@ -592,7 +592,14 @@ function BoltGlyphIcon({ kind, size = 22, color = BOLT_COLOR }: { kind: BoltGlyp
 
 // Print view of the Bolt PaaS presentation (?print=bolt-paas): renders every scene at its final state.
 const PRINT_PARAM = "bolt-paas";
-const isPrintView = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("print") === PRINT_PARAM;
+const EOT_PRINT_PARAM = "eot";
+// Which deck the print view was asked for. Any other value is ignored.
+const printDeck = (): "bolt-paas" | "eot" | null => {
+  if (typeof window === "undefined") return null;
+  const v = new URLSearchParams(window.location.search).get("print");
+  return v === PRINT_PARAM ? "bolt-paas" : v === EOT_PRINT_PARAM ? "eot" : null;
+};
+const isPrintView = () => printDeck() !== null;
 const prefersReducedMotion = () => typeof window !== "undefined" && (isPrintView() || (!!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches));
 
 function useInViewOnce<T extends Element>(threshold = 0.25) {
@@ -1735,7 +1742,7 @@ function EotScrollFrame({ label, still, children }: { label: string; still?: boo
   }, []);
   return (
     <div ref={ref} className="eot-scroll" data-eot-scroll="" tabIndex={0} role="region" aria-label={label} onClick={(ev) => ev.stopPropagation()}
-      style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowX: "hidden", overflowY: still ? "hidden" : "scroll", scrollSnapType: "y proximity", borderRadius: 12, background: "#F8FAFC", boxShadow: "0 0 0 1px #B8C8DA66", cursor: "default", ["--eot-stop-h" as string]: h ? h + "px" : "100%" } as React.CSSProperties}>
+      style={{ position: "absolute", inset: 0, overflowX: "hidden", overflowY: still ? "hidden" : "scroll", scrollSnapType: "y proximity", borderRadius: 12, background: "#F8FAFC", boxShadow: "0 0 0 1px #B8C8DA66", cursor: "default", ["--eot-stop-h" as string]: h ? h + "px" : "100%" } as React.CSSProperties}>
       {children}
     </div>
   );
@@ -1757,10 +1764,10 @@ function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle
     else setClosing(null);
   }
   useEffect(() => {
-    if (open) { (row.current?.querySelector('[data-eot-card="open"] button') as HTMLElement | null)?.focus({ preventScroll: true }); return; }
+    if (open) { if (!still) (row.current?.querySelector('[data-eot-card="open"] button') as HTMLElement | null)?.focus({ preventScroll: true }); return; }
     const id = window.setTimeout(() => setClosing(null), 200);
     return () => window.clearTimeout(id);
-  }, [open]);
+  }, [open, still]);
   const shown = open ?? closing;
   // Return focus to the card that was open, once it is back in the row
   useEffect(() => {
@@ -1822,7 +1829,7 @@ function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle
               <span style={{ ...body, marginBottom: 18 }}>{label("What it does")}{openCard.what.map(seg)}</span>
               <span style={body}>{label("Why it matters")}{openCard.why.map(seg)}</span>
             </button>
-            <div className="bolt-anim" style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", animation: reduced ? undefined : "eotFade 140ms ease-out 120ms both" }}>
+            <div className="bolt-anim" style={{ flex: 1, minWidth: 0, minHeight: 0, position: "relative", display: "flex", animation: reduced ? undefined : "eotFade 140ms ease-out 120ms both" }}>
               {openCard.id === "practice" ? (
                 <EotScrollFrame label={openCard.name + " dashboard, scrollable"} still={still}><PracticeDashboard eot="open" /></EotScrollFrame>
               ) : (
@@ -2495,7 +2502,7 @@ function EotValue() {
 const eotSceneIds = ["e-title", "e-what", "e-changes", "e-solving", "e-value"] as const;
 type EotSceneId = (typeof eotSceneIds)[number];
 
-function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
+function EotScene({ id, open, onToggle, still = false }: { id: EotSceneId; open: EotOpen; onToggle: (id: "nova" | "practice") => void; still?: boolean }) {
   const col: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
   if (id === "e-title") return (
     // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line. A quieter opener: 1144px centred composition.
@@ -2526,7 +2533,7 @@ function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onTog
   if (id === "e-solving") return (
     <div style={col}>
       <EotHeading eyebrow={"03 \u00B7 Proof"} title="What problems is Bolt solving today?" />
-      <EotSolving open={open} onToggle={onToggle} />
+      <EotSolving open={open} onToggle={onToggle} still={still} />
     </div>
   );
   return (
@@ -6801,6 +6808,44 @@ function PaasPresentationPage({ onNavigate }: { onNavigate: Navigate }) {
 // EOT AIM 28 (Jan 5): landing page for the five-scene Exec Team deck
 const eotRunOfShow = ["Title", "What is Bolt?", "What it changes", "What it's solving today", "Value and scale"];
 
+// Print view (?print=eot): seven 1920x1080 pages at the deck's 1080p scale, each scene in its end state.
+const eotPrintPages: { id: (typeof eotSceneIds)[number]; open: EotOpen; label: string }[] = [
+  { id: "e-title", open: null, label: "Title" },
+  { id: "e-what", open: null, label: "What is Bolt?" },
+  { id: "e-changes", open: null, label: "What it changes" },
+  { id: "e-solving", open: null, label: "What it's solving today" },
+  { id: "e-solving", open: "nova", label: "Nova" },
+  { id: "e-solving", open: "practice", label: PRACTICE_NAME },
+  { id: "e-value", open: null, label: "Value" },
+];
+function EotPrint() {
+  const month = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const s = (1920 - 2 * EOT_SIDE_CLEAR) / EOT_CANVAS_W;
+  const top = Math.round((1080 - EOT_CANVAS_H * s) / 2) + 12;
+  const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
+  const n = eotPrintPages.length;
+  return (
+    <div className="bolt-print">
+      <style>{BOLT_PRINT_CSS}</style>
+      <style>{EOT_CSS}</style>
+      <div className="bolt-print-toolbar">
+        <BoltButton onClick={() => window.print()} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR }}><span>Print / Save as PDF</span></BoltButton>
+        <span>In Chrome: Destination → Save as PDF. Margins and headers are set automatically.</span>
+      </div>
+      {eotPrintPages.map((pg, i) => (
+        <section key={i} className="bolt-print-page" data-eot-print-page={pg.label} aria-label={`Page ${i + 1} of ${n}: ${pg.label}`} style={shell}>
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
+          <span style={{ position: "absolute", left: 32, top: 32, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{"Bolt PaaS · EOT AIM 28"}</span>
+          <div data-eot-canvas style={{ position: "absolute", left: EOT_SIDE_CLEAR, top, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${s})`, transformOrigin: "0 0" }}>
+            <div data-eot-content style={{ height: EOT_CANVAS_H, display: "flex", flexDirection: "column" }}><EotScene id={pg.id} open={pg.open} onToggle={() => undefined} still /></div>
+          </div>
+          <div className="bolt-print-footer">{`McKesson Internal · Bolt PaaS · EOT AIM 28 · ${month} · ${i + 1} / ${n}`}</div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function EotPage({ onNavigate }: { onNavigate: Navigate }) {
   const [presenting, setPresenting] = useState<number | null>(null);
   const sections = [{ id: "eot-run", label: "Run of show" }, { id: "eot-keys", label: "Controls" }];
@@ -6814,6 +6859,7 @@ function EotPage({ onNavigate }: { onNavigate: Navigate }) {
         sections={sections} />
       <div style={{ marginTop: 20 }}>
         <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
+        <BoltButton className="bolt-pdf-link" onClick={() => window.open(`${window.location.pathname}?print=${EOT_PRINT_PARAM}`, "_blank", "noopener")} style={{ background: "transparent", fontSize: 18, padding: "12px 22px", marginLeft: 12 }}><span>{"Download PDF"}</span><BoltIcon kind="down" /></BoltButton>
       </div>
       <SolSection id="eot-run" num="01" label="Run of show" title="Five scenes, about ten minutes" sub="Select a scene to start presenting from there." icon="list" color={BOLT_COLOR}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
@@ -6872,12 +6918,12 @@ export default function App() {
   useEffect(() => { if (typeof window === "undefined") return; if (window.location.hash.startsWith("#acc")) setActivePage("acc"); else if (window.location.hash.startsWith("#eot")) setActivePage("eot"); }, []);
   const navigate: Navigate = (id) => { setActivePage(id); setOpenMenu(null); if (typeof window !== "undefined") window.scrollTo(0, 0); };
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [printView, setPrintView] = useState(false);
-  useEffect(() => { if (isPrintView()) setPrintView(true); }, []);
+  const [printView, setPrintView] = useState<"bolt-paas" | "eot" | null>(null);
+  useEffect(() => { setPrintView(printDeck()); }, []);
   useEffect(() => {
     if (!printView) return;
     // Next's metadata title can be re-applied after mount; keep the print title (it names the saved PDF).
-    const TITLE = "Bolt PaaS — Build + Data";
+    const TITLE = printView === "eot" ? "Bolt PaaS — EOT AIM 28" : "Bolt PaaS — Build + Data";
     const keepTitle = () => { if (document.title !== TITLE) document.title = TITLE; };
     keepTitle();
     const titleWatch = new MutationObserver(keepTitle);
@@ -6894,7 +6940,7 @@ export default function App() {
         <link href={FONT_LINK} rel="stylesheet" />
         <style>{APP_CSS}</style>
         <style>{BOLT_CSS}</style>
-        <BoltPresenter deck="full" print onExit={() => undefined} onNavigate={navigate} />
+        {printView === "eot" ? <EotPrint /> : <BoltPresenter deck="full" print onExit={() => undefined} onNavigate={navigate} />}
       </div>
     );
   }
