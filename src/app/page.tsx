@@ -961,7 +961,7 @@ type TlConfig = {
   max: number; trad: TlPhase[]; bolt: TlPhase[]; ticks: number[]; hatch: string;
   tradStatus: (week: number) => { text: string; live: boolean };
   boltStatus: (week: number) => { text: string; live: boolean };
-  caption: string; tradMarker?: number; laneH?: number; minFont?: number;
+  caption: string; tradMarker?: number; tradMarkerLabel?: string; laneH?: number; minFont?: number;
 };
 const eotTlTrad: TlPhase[] = [
   { name: "Business case and capital request", from: 0, to: 6 },
@@ -976,10 +976,10 @@ const eotTlBolt: TlPhase[] = [
 ];
 const EOT_TL: TlConfig = {
   max: 30, trad: eotTlTrad, bolt: eotTlBolt, ticks: [0, 6, 12, 18, 24, 30], hatch: "Engineering takes it to production",
-  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "Development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
+  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "Six to seven months in, development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
   boltStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= EOT_PROTO ? { text: "Working prototype \u00B7 week " + EOT_PROTO, live: true } : { text: tlPhaseName(eotTlBolt, w), live: false },
   caption: "Illustrative: approval about three months; six to seven months before development starts.",
-  tradMarker: 28, laneH: 40, minFont: 16,
+  tradMarker: 28, tradMarkerLabel: "Development starts", laneH: 40, minFont: 16,
 };
 
 function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
@@ -1019,7 +1019,7 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
   const H = cfg?.laneH ?? (big ? 30 : 24);
   const pct = (w: number) => `${(w / MAX) * 100}%`;
 
-  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number) => (
+  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number, markerLabel?: string) => (
     <div style={{ height: H + 32 }}>
       <div style={{ position: "relative", height: H }}>
         {phases.map((p, i) => {
@@ -1033,7 +1033,8 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
             </div>
           );
         })}
-        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: EOT_ORANGE }} />}
+        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: markerLabel ? -28 : -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF" }} />}
+        {marker !== undefined && markerLabel && <span data-eot-marker-label style={{ position: "absolute", top: H + 7, right: `calc(100% - ${pct(marker)})`, paddingRight: 8, fontSize: 16, fontWeight: 700, lineHeight: "21px", color: "#FFFFFF", whiteSpace: "nowrap" }}>{markerLabel}</span>}
       </div>
       <p style={{ margin: "7px 0 0", fontSize: f(big ? 16 : 14.5), fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
     </div>
@@ -1060,7 +1061,7 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ position: "relative", borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
             <div aria-hidden="true">
-              {lane(trad, "#B8C8DA", tradStatus, tradLive, cfg?.tradMarker)}
+              {lane(trad, "#B8C8DA", tradStatus, tradLive, cfg?.tradMarker, cfg?.tradMarkerLabel)}
               {lane(bolt, BOLT_COLOR, boltStatus, boltLive)}
             </div>
             <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + 32 + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
