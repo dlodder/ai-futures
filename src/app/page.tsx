@@ -1611,7 +1611,8 @@ const novaBidRows: { category: string; competitor: number; mckesson: number }[] 
 ];
 const eotUsd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
 
-function NovaBidPanel() {
+// compact: the closed-card preview (tighter tiles, no hover). Every block carries data-eot-cut so a preview can end on a block boundary.
+function NovaBidPanel({ compact = false }: { compact?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const competitor = novaBidRows.reduce((t, r) => t + r.competitor, 0);
   const mckesson = novaBidRows.reduce((t, r) => t + r.mckesson, 0);
@@ -1623,188 +1624,215 @@ function NovaBidPanel() {
     { l: "McKesson package", v: eotUsd(mckesson), sub: "" },
     { l: "Savings advantage", v: eotUsd(advantage), sub: "(" + pctOfSpend + " of spend)" },
   ];
-  const cell: React.CSSProperties = { padding: "10px 18px", fontSize: 18, textAlign: "right", fontVariantNumeric: "tabular-nums" };
+  const cell: React.CSSProperties = { padding: "10px 18px", fontSize: 18, lineHeight: "24px", textAlign: "right", fontVariantNumeric: "tabular-nums" };
+  const head: React.CSSProperties = { ...cell, fontSize: 16, lineHeight: "22px", fontWeight: 700, color: "#334155" };
+  const hov = (i: number) => (compact ? {} : { onMouseEnter: () => setHover(i), onMouseLeave: () => setHover(null) });
   return (
-    <div data-nova-panel style={{ borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A", boxShadow: "0 0 0 1px rgba(184,200,218,0.4)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 18px", background: "#0F2A52", color: "#FFFFFF" }}>
-        <span style={{ fontSize: 19, fontWeight: 700 }}>{"Nova analysis result \u00B7 Sample Oncology Practice"}</span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 9px", whiteSpace: "nowrap" }}>Illustrative data</span>
+    <div data-nova-panel style={{ borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A" }}>
+      <div data-eot-cut style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 18px", background: "#0F2A52", color: "#FFFFFF" }}>
+        <span style={{ fontSize: 18, lineHeight: "24px", fontWeight: 700 }}>{"Nova analysis result · Sample Oncology Practice"}</span>
+        <span style={{ fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 0.5, color: "#0F2A52", background: "#E6F0F5", borderRadius: 4, padding: "2px 9px", whiteSpace: "nowrap" }}>Illustrative data</span>
       </div>
-      <div style={{ padding: 16 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 14 }}>
+      <div style={{ padding: compact ? "14px 14px 0" : 16 }}>
+        <div data-eot-cut style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: compact ? 10 : 12, paddingBottom: 14 }}>
           {tiles.map((t, i) => (
-            <div key={t.l} data-nova-tile style={{ background: i === 3 ? "#0F2A52" : "#FFFFFF", border: "1px solid " + (i === 3 ? "#0F2A52" : "#E2E8F0"), borderRadius: 8, padding: "10px 14px" }}>
-              <div style={{ fontSize: 16, color: i === 3 ? "#D0DAE6" : "#475569" }}>{t.l}</div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: i === 3 ? "#FFFFFF" : "#0F172A", fontVariantNumeric: "tabular-nums", lineHeight: 1.25 }}>{t.v}</div>
-              {t.sub && <div style={{ fontSize: 16, color: "#D0DAE6" }}>{t.sub}</div>}
+            <div key={t.l} data-nova-tile style={{ background: i === 3 ? "#0F2A52" : "#FFFFFF", border: "1px solid " + (i === 3 ? "#0F2A52" : "#E2E8F0"), borderRadius: 8, padding: compact ? "10px 11px" : "10px 14px" }}>
+              <div style={{ fontSize: 16, lineHeight: "21px", color: i === 3 ? "#D0DAE6" : "#475569", whiteSpace: "nowrap" }}>{t.l}</div>
+              <div style={{ fontSize: i === 3 ? 32 : 26, lineHeight: i === 3 ? "38px" : "33px", fontWeight: 700, color: i === 3 ? "#FFFFFF" : "#0F172A", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: compact ? -0.4 : undefined }}>{t.v}</div>
+              {t.sub && <div style={{ fontSize: 16, lineHeight: "21px", color: "#D0DAE6", whiteSpace: "nowrap" }}>{t.sub}</div>}
             </div>
           ))}
         </div>
         <table style={{ width: "100%", borderCollapse: "collapse", background: "#FFFFFF", border: "1px solid #E2E8F0" }}>
           <thead>
-            <tr style={{ background: "#E2E8F0" }}>
-              <th scope="col" style={{ ...cell, textAlign: "left", fontSize: 16, fontWeight: 700, color: "#334155" }}>Category</th>
-              <th scope="col" style={{ ...cell, fontSize: 16, fontWeight: 700, color: "#334155" }}>Competitor offer</th>
-              <th scope="col" style={{ ...cell, fontSize: 16, fontWeight: 700, color: "#334155" }}>McKesson proposal</th>
+            <tr data-eot-cut style={{ background: "#E2E8F0" }}>
+              <th scope="col" style={{ ...head, textAlign: "left" }}>Category</th>
+              <th scope="col" style={head}>Competitor offer</th>
+              <th scope="col" style={head}>McKesson proposal</th>
             </tr>
           </thead>
           <tbody>
             {novaBidRows.map((r, i) => (
-              <tr key={r.category} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{ background: hover === i ? "#DBEAFE" : "transparent", borderTop: "1px solid #E2E8F0" }}>
+              <tr key={r.category} data-eot-cut data-nova-row {...hov(i)} style={{ background: hover === i ? "#DBEAFE" : "transparent", borderTop: "1px solid #E2E8F0" }}>
                 <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 500 }}>{r.category}</th>
                 <td style={cell}>{eotUsd(r.competitor)}</td>
                 <td style={{ ...cell, fontWeight: 600 }}>{eotUsd(r.mckesson)}</td>
               </tr>
             ))}
-            <tr data-nova-total onMouseEnter={() => setHover(99)} onMouseLeave={() => setHover(null)} style={{ background: hover === 99 ? "#DBEAFE" : "#F1F5F9", borderTop: "2px solid #0F2A52" }}>
+            <tr data-eot-cut data-nova-total {...hov(99)} style={{ background: hover === 99 ? "#DBEAFE" : "#F1F5F9", borderTop: "2px solid #0F2A52" }}>
               <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 700 }}>Total savings</th>
               <td style={{ ...cell, fontWeight: 700 }}>{eotUsd(competitor)}</td>
               <td style={{ ...cell, fontWeight: 700 }}>{eotUsd(mckesson)}</td>
             </tr>
           </tbody>
         </table>
+        {!compact && <div data-eot-cut />}
       </div>
     </div>
   );
 }
 
 type EotOpen = null | "nova" | "practice";
-const eotProofStats = [{ n: 9, pre: "", label: "applications" }, { n: 6, pre: "< ", label: "months, platform included" }, { n: 74, pre: "", label: "features delivered" }];
-// previewWidth: the layout width the collapsed thumbnail is drawn at before it is scaled to fit its box
-const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; previewWidth: number; liveZoom: number; textCol: number; scroll: boolean }[] = [
-  { id: "nova", name: "Nova", tag: "Pricing · Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", previewWidth: 940, liveZoom: 1, textCol: 400, scroll: false },
-  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement · Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", previewWidth: 1380, liveZoom: 1.26, textCol: 340, scroll: true },
+// Text runs: plain strings, or a run that must not wrap (nb), a strong outcome phrase, or a highlighted outcome phrase (hl)
+type EotSeg = string | { t: string; k: "nb" | "strong" | "hl" };
+const EOT_PHRASES = false;
+const eotProofStats = [{ value: "9", label: "applications" }, { value: "< 6", label: "months, platform included" }, { value: "74", label: "features delivered" }];
+const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: EotSeg[]; why: EotSeg[] }[] = [
+  { id: "nova", name: "Nova", tag: "Pricing · Pilot",
+    what: ["Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal."],
+    why: ["A ", { t: "two-to-four-week", k: "strong" }, " analysis now takes ", { t: "about a day", k: "hl" }, ", fast enough to win the customer."] },
+  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement · Pilot",
+    what: ["Pulls QBR data from eight to ten ", { t: "back-end", k: "nb" }, " systems automatically into one interactive dashboard, replacing the quarterly PowerPoint."],
+    why: ["QBR prep that took ", { t: "four to eight hours per account", k: "hl" }, " becomes a review, so reps spend that time with the customer."] },
 ];
 
-// Collapsed-card thumbnail: draws the whole panel at a fixed layout width and scales it uniformly to fit the box. No crop, no fade.
-function EotFitPreview({ width, children }: { width: number; children: React.ReactNode }) {
+// Closed-card preview: the top of the real screen at zoom 1 and full card width, cut at the last block boundary that fits.
+// No scaling, no fade; the instruction sits 12px above it and any spare height goes above the instruction.
+function EotTopPreview({ instruction, children }: { instruction: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState({ s: 0.5, h: 0, ready: false });
+  const [cut, setCut] = useState<number | null>(null);
   useLayoutEffect(() => {
     const o = box.current, c = inner.current;
     if (!o || !c) return;
     const calc = () => {
-      const W = o.clientWidth, H = o.clientHeight, h = c.offsetHeight;
-      if (!W || !H || !h) return;
-      const sc = Math.min(W / width, H / h);
-      setFit((prev) => (prev.ready && prev.h === h && Math.abs(prev.s - sc) < 0.0005 ? prev : { s: sc, h, ready: true }));
+      const free = o.clientHeight;
+      if (!free) return;
+      const k = o.getBoundingClientRect().height / free || 1; // on-screen px per layout px (the deck is scaled)
+      const top = c.getBoundingClientRect().top;
+      const stops = Array.from(c.querySelectorAll("[data-eot-cut]")).map((el) => Math.round((el.getBoundingClientRect().bottom - top) / k));
+      const best = Math.max(0, ...stops.filter((s) => s <= free - 32));
+      setCut((prev) => (prev === best ? prev : best));
     };
     calc();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
     ro?.observe(o);
     ro?.observe(c);
     return () => ro?.disconnect();
-  }, [width]);
+  }, []);
   return (
-    <div ref={box} data-eot-preview aria-hidden="true" inert style={{ position: "relative", flex: "1 1 0", minHeight: 0, pointerEvents: "none" }}>
-      <div ref={inner} style={{ position: "absolute", top: 0, left: "50%", width, marginLeft: -(width * fit.s) / 2, transform: `scale(${fit.s})`, transformOrigin: "0 0", visibility: fit.ready ? "visible" : "hidden" }}>{children}</div>
+    <div ref={box} style={{ flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+      <p data-eot-hint data-demo-control style={{ margin: "0 0 12px", fontSize: 16, lineHeight: "20px", fontWeight: 600, color: "#B8C8DA" }}>{instruction}</p>
+      <div data-eot-clip data-eot-preview aria-hidden="true" inert style={{ flexShrink: 0, height: cut ?? 0, overflow: "hidden", borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66", pointerEvents: "none", visibility: cut === null ? "hidden" : undefined }}>
+        <div ref={inner}>{children}</div>
+      </div>
     </div>
   );
 }
 
-// Expanded-card frame that scrolls inside the card. Its visible area is trimmed so the bottom edge falls in a gap
-// between lines of content (never through a figure), with a fade and a hint while there is more below.
-function EotScrollFrame({ zoom, label, children }: { zoom: number; label: string; children: React.ReactNode }) {
-  const wrap = useRef<HTMLDivElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const [cut, setCut] = useState<number | null>(null);
-  const [more, setMore] = useState(true);
+// Expanded PracticeEdge frame: scrolls inside the card with two stops (overview, then both charts), each as tall as the frame
+function EotScrollFrame({ label, still, children }: { label: string; still?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
   useLayoutEffect(() => {
-    const w = wrap.current, sc = scroller.current, c = content.current;
-    if (!w || !sc || !c) return;
-    const calc = () => {
-      const avail = w.clientHeight;
-      if (!avail) return;
-      const k = w.getBoundingClientRect().height / avail || 1; // on-screen px per layout px (the deck is scaled)
-      const top = c.getBoundingClientRect().top;
-      const spans: [number, number][] = [];
-      const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
-      const range = document.createRange();
-      while (walker.nextNode()) {
-        if (!walker.currentNode.textContent?.trim()) continue;
-        range.selectNodeContents(walker.currentNode);
-        const r = range.getBoundingClientRect();
-        if (r.height) spans.push([(r.top - top) / k, (r.bottom - top) / k]);
-      }
-      const total = c.getBoundingClientRect().height / k;
-      let best = avail;
-      if (total > avail + 1) {
-        for (let h = avail; h > avail - 120; h--) { if (!spans.some(([t0, b0]) => t0 < h + 1 && b0 > h - 1)) { best = h; break; } }
-      }
-      setCut((prev) => (prev === best ? prev : best));
-      setMore(total > best + 1 && sc.scrollTop + best < total - 2);
-    };
+    const el = ref.current;
+    if (!el) return;
+    const calc = () => setH(el.clientHeight);
     calc();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
-    ro?.observe(w);
-    ro?.observe(c);
+    ro?.observe(el);
     return () => ro?.disconnect();
   }, []);
-  const onScroll = () => { const sc = scroller.current; if (sc) setMore(sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2); };
   return (
-    <div ref={wrap} onClick={(ev) => ev.stopPropagation()} style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 0, alignSelf: "stretch", cursor: "default" }}>
-      <div ref={scroller} data-eot-scroll="" tabIndex={0} role="region" aria-label={label} onScroll={onScroll} style={{ position: "absolute", top: 0, left: 0, right: 0, height: cut ?? "100%", overflowX: "hidden", overflowY: "auto", borderRadius: 12 }}>
-        <div ref={content} style={{ zoom }}>{children}</div>
-      </div>
-      {more && cut !== null && (
-        <>
-          <span aria-hidden="true" data-eot-fade style={{ position: "absolute", left: 0, right: 0, top: cut - 32, height: 32, borderRadius: "0 0 12px 12px", background: "linear-gradient(rgba(248,250,252,0), #F8FAFC)", pointerEvents: "none" }} />
-          <span aria-hidden="true" data-eot-more style={{ position: "absolute", right: 14, top: cut - 40, fontSize: 16, fontWeight: 700, lineHeight: "26px", color: "#FFFFFF", background: "#0F2A52", borderRadius: 999, padding: "2px 14px", pointerEvents: "none", boxShadow: "0 4px 14px rgba(0,0,0,0.3)" }}>Scroll for more</span>
-        </>
-      )}
+    <div ref={ref} className="eot-scroll" data-eot-scroll="" tabIndex={0} role="region" aria-label={label} onClick={(ev) => ev.stopPropagation()}
+      style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowX: "hidden", overflowY: still ? "hidden" : "scroll", scrollSnapType: "y proximity", borderRadius: 12, background: "#F8FAFC", boxShadow: "0 0 0 1px #B8C8DA66", cursor: "default", ["--eot-stop-h" as string]: h ? h + "px" : "100%" } as React.CSSProperties}>
+      {children}
     </div>
   );
 }
 
-// Scene 3: proof stats and two pilot cards that expand to a live visual. Expansion state lives in the presenter so Esc can collapse first.
-function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
-  const [ref, inView] = useInViewOnce<HTMLDivElement>(0.2);
-  const p = useCountUp(inView, 1400);
-  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 2 }}>{text}</span>;
-  const chip: React.CSSProperties = { fontSize: 16, fontWeight: 600, lineHeight: "22px", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" };
+// Scene 3: proof stats and two pilot cards. A closed card shows the top of its real screen; opening one grows it from its own side
+// over the row. Expansion state lives in the presenter so Escape can close the card before anything else.
+function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle: (id: "nova" | "practice") => void; still?: boolean }) {
+  const reduced = useEotReduced();
+  const row = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState<EotOpen>(null);
+  const [settled, setSettled] = useState(reduced);
+  const [prev, setPrev] = useState<EotOpen>(open);
+  const back = useRef<EotOpen>(null);
+  // Start the close animation in the same render the card closes, so the closed card never shows for a frame underneath
+  if (prev !== open) {
+    setPrev(open);
+    if (!open && prev) { back.current = prev; if (!reduced) setClosing(prev); }
+    else setClosing(null);
+  }
+  useEffect(() => {
+    if (open) { (row.current?.querySelector('[data-eot-card="open"] button') as HTMLElement | null)?.focus({ preventScroll: true }); return; }
+    const id = window.setTimeout(() => setClosing(null), 200);
+    return () => window.clearTimeout(id);
+  }, [open]);
+  const shown = open ?? closing;
+  // Return focus to the card that was open, once it is back in the row
+  useEffect(() => {
+    if (shown || !back.current) return;
+    (row.current?.querySelector(`[data-eot-card="closed"][data-eot-card-id="${back.current}"] button`) as HTMLElement | null)?.focus({ preventScroll: true });
+    back.current = null;
+  }, [shown]);
+  useEffect(() => {
+    if (reduced) { setSettled(true); return; }
+    const id = window.setTimeout(() => setSettled(true), 700);
+    return () => window.clearTimeout(id);
+  }, [reduced]);
+  const seg = (s: EotSeg, i: number) => {
+    if (typeof s === "string") return <React.Fragment key={i}>{s}</React.Fragment>;
+    if (s.k === "nb" || !EOT_PHRASES) return <span key={i} style={{ whiteSpace: s.k === "nb" ? "nowrap" : undefined }}>{s.t}</span>;
+    return <span key={i} className="bolt-anim" data-eot-phrase={s.k} style={{ whiteSpace: "nowrap", fontSize: 22, fontWeight: 700, color: "#FFFFFF", borderRadius: 4, padding: s.k === "hl" ? "0 4px" : 0, background: s.k === "hl" && settled ? "rgba(45,212,191,0.12)" : "transparent", transition: "background-color 350ms ease-out" }}>{s.t}</span>;
+  };
+  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 2 }}>{text}</span>;
+  const body: React.CSSProperties = { display: "block", fontSize: 20, lineHeight: "28px", color: "#D0DAE6" };
+  const tag = (text: string) => <span style={{ fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" }}>{text}</span>;
+  const btn: React.CSSProperties = { display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF" };
+  const openCard = shown ? eotProofCards.find((c) => c.id === shown) : undefined;
+  const left = shown === "nova";
   return (
-    <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", height: 64, boxSizing: "border-box", background: "rgba(16,34,66,0.6)", border: "1px solid rgba(45,212,191,0.3)", borderRadius: 12 }}>
+    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="bolt-anim" style={{ ...EOT_SURFACE, height: 76, flexShrink: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", animation: "eotFade 200ms ease-out 160ms both" }}>
         {eotProofStats.map((st, i) => (
-          <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 14, padding: "6px 20px", borderLeft: i ? "1px solid rgba(45,212,191,0.25)" : "none" }}>
-            <span style={srOnly}>{st.pre + st.n + " " + st.label}</span>
-            <span aria-hidden="true" style={{ fontSize: 44, fontWeight: 700, letterSpacing: -0.8, lineHeight: "50px", color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.pre + Math.round(st.n * p)}</span>
-            <span aria-hidden="true" style={{ fontSize: 21, fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap" }}>{st.label}</span>
+          <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 14, padding: "8px 20px", borderLeft: i ? "1px solid #B8C8DA33" : "none" }}>
+            <span style={{ fontSize: 52, lineHeight: "57px", fontWeight: 700, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.value}</span>
+            <span style={{ fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap" }}>{st.label}</span>
           </div>
         ))}
       </div>
-      <div data-eot-cardrow style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18 }}>
+      <div ref={row} data-eot-cardrow className="bolt-anim" style={{ position: "relative", flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18, animation: `eotIn 240ms ${EOT_EASE} 400ms both` }}>
         {eotProofCards.map((c) => {
-          const isOpen = open === c.id;
-          if (open && !isOpen) return null;
-          const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard light />;
+          const self = shown === c.id, sibling = !!shown && !self;
           return (
-            <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 14, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "16px 22px 18px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
-              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? `0 0 ${c.textCol}px` : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: isOpen ? "flex-start" : "stretch" }}>
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px 12px", flexWrap: isOpen ? "wrap" : "nowrap", marginBottom: 8 }}>
-                  <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.2 }}>{c.name}</span>
-                  <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: isOpen ? "wrap" : "nowrap" }}>
-                    <span style={{ ...chip, fontFamily: MONO, letterSpacing: 0.4, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)" }}>{c.tag}</span>
-                    <span data-eot-hint style={{ ...chip, color: "#D0DAE6", background: "rgba(184,200,218,0.12)", border: "1px solid rgba(184,200,218,0.3)" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
-                  </span>
+            <div key={c.id} data-eot-card="closed" data-eot-card-id={c.id} inert={shown ? true : undefined} onClick={() => onToggle(c.id)} className="bolt-anim"
+              style={{ ...EOT_SURFACE, minHeight: 0, minWidth: 0, padding: "20px 24px", display: "flex", flexDirection: "column", cursor: "pointer", visibility: self ? "hidden" : "visible", opacity: sibling && open ? 0 : 1, transition: "opacity 100ms ease-out" }}>
+              <button type="button" aria-expanded={false} style={{ ...btn, flexShrink: 0 }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+                  <span style={{ fontSize: 28, lineHeight: "34px", fontWeight: 700 }}>{c.name}</span>
+                  {tag(c.tag)}
                 </span>
-                <span style={{ display: "block", fontSize: 20, lineHeight: 1.38, color: "#E2EAF2", marginBottom: isOpen ? 18 : 8 }}>{label("What it does")}{c.what}</span>
-                <span style={{ display: "block", fontSize: 20, lineHeight: 1.38, color: "#E2EAF2" }}>{label("Why it matters")}{c.why}</span>
+                <span style={{ ...body, marginBottom: 10 }}>{label("What it does")}{c.what.map(seg)}</span>
+                <span style={body}>{label("Why it matters")}{c.why.map(seg)}</span>
               </button>
-              {isOpen ? (c.scroll ? (
-                <EotScrollFrame zoom={c.liveZoom} label={c.name + " dashboard, scrollable"}>{visual}</EotScrollFrame>
-              ) : (
-                <div onClick={(ev) => ev.stopPropagation()} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflow: "hidden", display: "flex", alignItems: "center" }}>
-                  <div style={{ width: "100%", zoom: c.liveZoom }}>{visual}</div>
-                </div>
-              )) : (
-                <EotFitPreview width={c.previewWidth}>{visual}</EotFitPreview>
-              )}
+              <EotTopPreview instruction="Select to open the live view">{c.id === "nova" ? <NovaBidPanel compact /> : <PracticeDashboard eot="closed" />}</EotTopPreview>
             </div>
           );
         })}
+        {openCard && (
+          <div key={openCard.id} data-eot-card="open" data-eot-card-id={openCard.id} onClick={() => onToggle(openCard.id)} className="bolt-anim"
+            style={{ ...EOT_SURFACE, borderColor: BOLT_COLOR, position: "absolute", inset: 0, zIndex: 2, padding: "20px 24px", display: "flex", gap: 24, cursor: "pointer", animation: reduced ? undefined : open ? `${left ? "eotClipOpenL" : "eotClipOpenR"} 260ms ${EOT_EASE} both` : `${left ? "eotClipCloseL" : "eotClipCloseR"} 200ms ${EOT_EASE} both` }}>
+            <button type="button" aria-expanded={true} style={{ ...btn, flex: "0 0 360px", alignSelf: "flex-start" }}>
+              <span style={{ display: "block", fontSize: 28, lineHeight: "34px", fontWeight: 700 }}>{openCard.name}</span>
+              <span style={{ display: "block", margin: "8px 0 14px" }}>{tag(openCard.tag)}</span>
+              <span data-eot-hint data-demo-control style={{ display: "inline-flex", alignItems: "center", height: 44, boxSizing: "border-box", padding: "0 12px", border: "1px solid #B8C8DA66", borderRadius: 8, fontSize: 16, lineHeight: "20px", fontWeight: 600, color: "#D0DAE6", marginBottom: 18 }}>Select or press Esc to close</span>
+              <span style={{ ...body, marginBottom: 18 }}>{label("What it does")}{openCard.what.map(seg)}</span>
+              <span style={body}>{label("Why it matters")}{openCard.why.map(seg)}</span>
+            </button>
+            <div className="bolt-anim" style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", animation: reduced ? undefined : "eotFade 140ms ease-out 120ms both" }}>
+              {openCard.id === "practice" ? (
+                <EotScrollFrame label={openCard.name + " dashboard, scrollable"} still={still}><PracticeDashboard eot="open" /></EotScrollFrame>
+              ) : (
+                <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
+                  <div onClick={(ev) => ev.stopPropagation()} style={{ width: "100%", cursor: "default", borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66" }}><NovaBidPanel /></div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1900,6 +1928,14 @@ const EOT_CSS = `
 @keyframes eotIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes eotPulseUp { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(var(--eot-rise)); } }
 @keyframes eotHalo { from { opacity: 0.45; } to { opacity: 0; } }
+@keyframes eotClipOpenL { from { clip-path: inset(0 50.54% 0 0 round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
+@keyframes eotClipOpenR { from { clip-path: inset(0 0 0 50.54% round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
+@keyframes eotClipCloseL { from { clip-path: inset(0 0 0 0 round 12px); } to { clip-path: inset(0 50.54% 0 0 round 12px); } }
+@keyframes eotClipCloseR { from { clip-path: inset(0 0 0 0 round 12px); } to { clip-path: inset(0 0 0 50.54% round 12px); } }
+.eot-scroll::-webkit-scrollbar { width: 14px; }
+.eot-scroll::-webkit-scrollbar-track { background: #E2E8F0; border-radius: 0 12px 12px 0; }
+.eot-scroll::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 7px; border: 3px solid #E2E8F0; }
+.eot-scroll:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
 @keyframes eotFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
@@ -2454,8 +2490,8 @@ function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onTog
   );
   if (id === "e-solving") return (
     <div style={col}>
-      <EotHeading eyebrow={"03 · Proof"} title="What problems is Bolt solving today?" />
-      <div className="bolt-anim" style={{ ...eotEnter(80), ...col }}><EotSolving open={open} onToggle={onToggle} /></div>
+      <EotHeading eyebrow={"03 \u00B7 Proof"} title="What problems is Bolt solving today?" />
+      <EotSolving open={open} onToggle={onToggle} />
     </div>
   );
   return (
@@ -4783,57 +4819,128 @@ function PiqAskDemo() {
   );
 }
 
-// Light variant (EOT deck): white panel beside the Nova panel. Hues kept, darkened where they fall below 4.5:1 on white.
-const PRACTICE_LIGHT_HUES: Record<string, string> = { "#10B981": "#047857", "#F59E0B": "#B45309", "#3B82F6": "#1D4ED8", "#8B5CF6": "#6D28D9" };
-
-function PracticeDashboard({ light = false }: { light?: boolean }) {
+function PracticeDashboard({ eot }: { eot?: "closed" | "open" } = {}) {
   const [activeSection, setActiveSection] = useState(0);
   const sec = skynetSections[activeSection];
-  const t = light ? {
-    text: "#0B1A33", sub: "#475569", body: "#0B1A33", soft: "#475569", headerBg: "#FFFFFF", headerBorder: "1px solid #E2E8F0", kpiBg: "#FFFFFF", kpiBorder: "1px solid #E2E8F0",
-    tabsBg: "#FFFFFF", tabsBorder: "1px solid #E2E8F0", track: "#E2E8F0", iv: "#2563EB", mid: "#059669", up: "#047857", down: "#B91C1C", gpo: "#B45309", gpoBg: "#FFFBEB", gpoBorder: "1px solid #FDE68A",
-  } : {
-    text: "#FFFFFF", sub: "#B8C8DA", body: "#E2EAF2", soft: "#D0DAE6", headerBg: "rgba(16,34,66,0.75)", headerBorder: "1px solid rgba(148,163,184,0.15)", kpiBg: "rgba(16,34,66,0.5)", kpiBorder: "1px solid rgba(148,163,184,0.1)",
-    tabsBg: "rgba(16,34,66,0.4)", tabsBorder: "1px solid rgba(148,163,184,0.12)", track: "rgba(184,200,218,0.1)", iv: "#3B82F6", mid: "#10B981", up: "#34D399", down: "#F87171", gpo: "#F59E0B", gpoBg: "rgba(245,158,11,0.07)", gpoBorder: "1px solid rgba(245,158,11,0.2)",
-  };
-  const hue = (c: string) => (light ? PRACTICE_LIGHT_HUES[c] ?? c : c);
-  const cardStyle: React.CSSProperties | undefined = light ? { background: "#FFFFFF", border: "1px solid #E2E8F0" } : undefined;
+  // EOT deck variant (light): the same screen with a 16px type floor, a restrained palette (no product hues) and generic drug names.
+  // "closed" draws the top of the screen for the card preview; "open" adds the charts as a second scroll stop.
+  if (eot) {
+    const closed = eot === "closed";
+    const INK = "#0B1A33", BLUE = "#005A8C", SUB = "#475569", LINE = "1px solid #E2E8F0";
+    const n = skynetSections.length;
+    const tabKey = (ev: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+      const j = ev.key === "ArrowRight" ? (i + 1) % n : ev.key === "ArrowLeft" ? (i - 1 + n) % n : ev.key === "Home" ? 0 : ev.key === "End" ? n - 1 : -1;
+      if (j < 0) return;
+      ev.preventDefault();
+      setActiveSection(j);
+      (ev.currentTarget.parentElement?.children[j] as HTMLElement | undefined)?.focus();
+    };
+    const overview = (
+      <>
+        <div data-eot-cut style={{ background: "#FFFFFF", border: LINE, borderRadius: "12px 12px 0 0", padding: closed ? "14px 18px" : "22px 24px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+            <span style={{ fontSize: 20, lineHeight: "26px", fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>{"Springfield Medical Center"}</span>
+            <span style={{ fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 0.5, color: SUB, whiteSpace: "nowrap" }}>{"Sample practice · illustrative data"}</span>
+          </div>
+          <div style={{ fontSize: 16, lineHeight: "21px", color: SUB, marginTop: 3 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div>
+        </div>
+        <div data-eot-cut style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+          {skynetKPIs.map((kpi) => (
+            <div key={kpi.label} style={{ background: "#FFFFFF", border: LINE, borderTop: "none", padding: closed ? "12px 12px" : "22px 24px" }}>
+              <div style={{ fontSize: 16, lineHeight: "21px", fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: SUB, minHeight: closed ? 42 : 21, marginBottom: closed ? 4 : 10 }}>{kpi.label}</div>
+              <div style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: INK }}>{kpi.value}</div>
+              <div style={{ fontSize: 16, lineHeight: "21px", color: SUB, marginTop: closed ? 2 : 6, whiteSpace: closed ? "nowrap" : undefined, letterSpacing: closed ? -0.2 : undefined }}>{kpi.sub}</div>
+            </div>
+          ))}
+        </div>
+        <div role="tablist" aria-label="Dashboard sections" data-eot-cut style={{ display: "grid", gridTemplateColumns: `repeat(${closed ? 4 : n}, minmax(0, 1fr))`, background: "#FFFFFF", border: LINE, borderTop: "none", borderRadius: "0 0 12px 12px", overflow: "hidden" }}>
+          {skynetSections.map((s, i) => {
+            const on = activeSection === i;
+            return (
+              <button key={s.id} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => setActiveSection(i)} onKeyDown={(ev) => tabKey(ev, i)}
+                style={{ fontFamily: "inherit", minHeight: closed ? 41 : 76, boxSizing: "border-box", padding: closed ? "8px 4px" : "15px 8px", background: on ? "rgba(0,90,140,0.1)" : "transparent", border: "none", borderBottom: `2px solid ${on ? BLUE : "transparent"}`, cursor: "pointer", fontSize: 16, lineHeight: "21px", fontWeight: on ? 700 : 500, color: on ? BLUE : SUB }}>{s.label}</button>
+            );
+          })}
+        </div>
+      </>
+    );
+    const summary = (
+      <div role="tabpanel" data-eot-cut style={{ marginTop: 14, minHeight: closed ? undefined : 114, boxSizing: "border-box", background: "#F1F5F9", border: LINE, borderRadius: 12, padding: "18px 22px" }}>
+        <p key={sec.id} className="bolt-anim" style={{ margin: 0, fontSize: 18, lineHeight: "26px", color: INK, animation: "eotFade 140ms ease-out both" }}><strong style={{ color: BLUE }}>{sec.label + ": "}</strong>{sec.description}</p>
+      </div>
+    );
+    if (closed) return <div data-practice-eot="closed" style={{ background: "#F8FAFC", color: INK, padding: "12px 12px 0" }}>{overview}{summary}</div>;
+    const stop: React.CSSProperties = { minHeight: "var(--eot-stop-h, auto)", boxSizing: "border-box", padding: 12, display: "flex", flexDirection: "column", justifyContent: "center", scrollSnapAlign: "start" };
+    const card: React.CSSProperties = { background: "#FFFFFF", border: LINE, borderRadius: 12, padding: "20px 24px", minWidth: 0 };
+    const row: React.CSSProperties = { fontSize: 16, lineHeight: "21px" };
+    return (
+      <div data-practice-eot="open" style={{ background: "#F8FAFC", color: INK }}>
+        <section data-eot-stop="1" style={stop}>{overview}{summary}</section>
+        <section data-eot-stop="2" style={stop}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+            <div style={card}>
+              <div style={{ fontSize: 18, lineHeight: "24px", fontWeight: 700, color: INK }}>{"Top 10 drugs by spend"}</div>
+              <div style={{ ...row, color: SUB, margin: "4px 0 14px" }}>{"Quarter spend and change vs prior quarter"}</div>
+              <div style={{ display: "grid", gap: 9 }}>
+                {skynetTopDrugs.map((d, i) => { const max = 542800; const val = Number(d.spend.replace(/[$,]/g, "")); return (
+                  <div key={d.name} data-eot-drug style={{ ...row, display: "grid", gridTemplateColumns: "128px minmax(0, 1fr) 96px 62px", gap: 8, alignItems: "center" }}>
+                    <span style={{ color: INK, fontWeight: 600, whiteSpace: "nowrap" }}>{"Drug " + String.fromCharCode(65 + i)}</span>
+                    <span style={{ height: 8, borderRadius: 4, background: "#E2E8F0", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? BLUE : "#64748B" }} /></span>
+                    <span style={{ fontFamily: MONO, color: INK, textAlign: "right" }}>{d.spend}</span>
+                    <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? BLUE : INK, textAlign: "right" }}>{d.change}</span>
+                  </div>
+                ); })}
+              </div>
+              <div style={{ ...row, display: "flex", gap: 16, marginTop: 14, color: SUB }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: BLUE, marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#64748B", marginRight: 6 }} />{"MID"}</span></div>
+            </div>
+            <div style={card}>
+              <div style={{ fontSize: 18, lineHeight: "24px", fontWeight: 700, color: INK }}>{"GPO savings overview"}</div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "8px 0 16px" }}><span style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: BLUE }}>{"$5.8M+"}</span><span style={{ ...row, color: SUB }}>{"Rebates and discounts"}</span></div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                {skynetGPO.map((g) => (<div key={g.category} style={{ background: "#F1F5F9", border: LINE, borderRadius: 10, padding: "14px 16px" }}><div style={{ ...row, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: SUB, marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 20, lineHeight: "24px", fontWeight: 700, color: BLUE }}>{g.value}</div><div style={{ ...row, color: SUB, marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
   return (
-    <div data-practice-light={light ? "" : undefined} style={light ? { background: "#F8FAFC", color: "#0B1A33", borderRadius: 12, padding: 12, boxShadow: "0 0 0 1px rgba(184,200,218,0.4)" } : undefined}>
-      <div style={{ background: t.headerBg, border: t.headerBorder, borderRadius: "12px 12px 0 0", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div><div style={{ fontSize: 18, fontWeight: 700, color: t.text }}>{"Springfield Medical Center"}</div><div style={{ fontSize: 13, color: t.sub, marginTop: 2 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div></div>
-        <span style={{ fontSize: 12, color: t.sub, fontFamily: MONO }}>{"Sample practice · illustrative data"}</span>
+    <div>
+      <div style={{ background: "rgba(16,34,66,0.75)", border: "1px solid rgba(148,163,184,0.15)", borderRadius: "12px 12px 0 0", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div><div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>{"Springfield Medical Center"}</div><div style={{ fontSize: 13, color: "#B8C8DA", marginTop: 2 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div></div>
+        <span style={{ fontSize: 12, color: "#B8C8DA", fontFamily: MONO }}>{"Sample practice · illustrative data"}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
-        {skynetKPIs.map((kpi) => (<div key={kpi.label} style={{ background: t.kpiBg, border: t.kpiBorder, padding: "18px 20px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: t.sub, marginBottom: 8 }}>{kpi.label}</div><div style={{ fontSize: 28, fontWeight: 700, color: hue(kpi.color), fontFamily: MONO, lineHeight: 1 }}>{kpi.value}</div><div style={{ fontSize: 13.5, color: t.sub, marginTop: 6 }}>{kpi.sub}</div></div>))}
+        {skynetKPIs.map((kpi) => (<div key={kpi.label} style={{ background: "rgba(16,34,66,0.5)", border: "1px solid rgba(148,163,184,0.1)", padding: "18px 20px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: "#B8C8DA", marginBottom: 8 }}>{kpi.label}</div><div style={{ fontSize: 28, fontWeight: 700, color: kpi.color, fontFamily: MONO, lineHeight: 1 }}>{kpi.value}</div><div style={{ fontSize: 13.5, color: "#B8C8DA", marginTop: 6 }}>{kpi.sub}</div></div>))}
       </div>
-      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", background: t.tabsBg, border: t.tabsBorder, borderTop: "none", borderRadius: "0 0 12px 12px", overflow: "hidden" }}>
-        {skynetSections.map((s, i) => (<button key={s.id} type="button" role="tab" aria-selected={activeSection === i} onClick={() => setActiveSection(i)} style={{ flex: "1 1 120px", fontFamily: "inherit", padding: "12px 8px", background: activeSection === i ? (light ? "rgba(0,90,140,0.1)" : `${s.color}18`) : "transparent", border: "none", borderBottom: `2px solid ${activeSection === i ? (light ? MCK_BLUE : s.color) : "transparent"}`, cursor: "pointer", fontSize: 13, fontWeight: activeSection === i ? 700 : 500, color: activeSection === i ? (light ? MCK_BLUE : "#FFFFFF") : t.sub }}>{s.label}</button>))}
+      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", background: "rgba(16,34,66,0.4)", border: "1px solid rgba(148,163,184,0.12)", borderTop: "none", borderRadius: "0 0 12px 12px", overflow: "hidden" }}>
+        {skynetSections.map((s, i) => (<button key={s.id} type="button" role="tab" aria-selected={activeSection === i} onClick={() => setActiveSection(i)} style={{ flex: "1 1 120px", fontFamily: "inherit", padding: "12px 8px", background: activeSection === i ? `${s.color}18` : "transparent", border: "none", borderBottom: `2px solid ${activeSection === i ? s.color : "transparent"}`, cursor: "pointer", fontSize: 13, fontWeight: activeSection === i ? 700 : 500, color: activeSection === i ? "#FFFFFF" : "#B8C8DA" }}>{s.label}</button>))}
       </div>
-      <div role="tabpanel" key={sec.id} className="bolt-anim" style={{ margin: "12px 0 0", background: light ? "#F1F5F9" : `${sec.color}10`, border: light ? "1px solid #E2E8F0" : `1px solid ${sec.color}44`, borderRadius: 12, padding: "16px 20px", animation: "boltIn 0.3s ease-out both" }}>
-        <p style={{ margin: 0, fontSize: 15.5, color: t.body, lineHeight: 1.6 }}><strong style={{ color: light ? MCK_BLUE : sec.color }}>{sec.label + ": "}</strong>{sec.description}</p>
+      <div role="tabpanel" key={sec.id} className="bolt-anim" style={{ margin: "12px 0 0", background: `${sec.color}10`, border: `1px solid ${sec.color}44`, borderRadius: 12, padding: "16px 20px", animation: "boltIn 0.3s ease-out both" }}>
+        <p style={{ margin: 0, fontSize: 15.5, color: "#E2EAF2", lineHeight: 1.6 }}><strong style={{ color: sec.color }}>{sec.label + ": "}</strong>{sec.description}</p>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 12, marginTop: 12 }}>
-        <Card style={cardStyle}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>{"Top 10 drugs by spend"}</div>
-          <div style={{ fontSize: 13.5, color: t.sub, marginBottom: 12 }}>{"Quarter spend and change vs prior quarter"}</div>
+        <Card>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF", marginBottom: 4 }}>{"Top 10 drugs by spend"}</div>
+          <div style={{ fontSize: 13.5, color: "#B8C8DA", marginBottom: 12 }}>{"Quarter spend and change vs prior quarter"}</div>
           <div style={{ display: "grid", gap: 6 }}>
             {skynetTopDrugs.map((d, i) => { const max = 542800; const val = Number(d.spend.replace(/[$,]/g, "")); return (
               <div key={d.name} style={{ display: "grid", gridTemplateColumns: "100px minmax(0, 1fr) 76px 48px", gap: 8, alignItems: "center", fontSize: 13.5 }}>
-                <span style={{ color: t.text, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.name}</span>
-                <span style={{ height: 8, borderRadius: 4, background: t.track, overflow: "hidden" }}><span className="bolt-anim" style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? t.iv : t.mid, transformOrigin: "left center", animation: `boltGrowX 0.6s ease ${i * 0.05}s both` }} /></span>
-                <span style={{ fontFamily: MONO, color: t.body, textAlign: "right" }}>{d.spend}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? t.up : t.down, textAlign: "right" }}>{d.change}</span>
+                <span style={{ color: "#FFFFFF", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.name}</span>
+                <span style={{ height: 8, borderRadius: 4, background: "rgba(184,200,218,0.1)", overflow: "hidden" }}><span className="bolt-anim" style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? "#3B82F6" : "#10B981", transformOrigin: "left center", animation: `boltGrowX 0.6s ease ${i * 0.05}s both` }} /></span>
+                <span style={{ fontFamily: MONO, color: "#E2EAF2", textAlign: "right" }}>{d.spend}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? "#34D399" : "#F87171", textAlign: "right" }}>{d.change}</span>
               </div>
             ); })}
           </div>
-          <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 12.5, color: t.sub }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: t.iv, marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: t.mid, marginRight: 6 }} />{"MID"}</span></div>
+          <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 12.5, color: "#B8C8DA" }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#3B82F6", marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#10B981", marginRight: 6 }} />{"MID"}</span></div>
         </Card>
-        <Card style={cardStyle}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>{"GPO savings overview"}</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "6px 0 14px" }}><span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 700, color: t.gpo }}>{"$5.8M+"}</span><span style={{ fontSize: 14.5, color: t.soft }}>{"Rebates and discounts"}</span></div>
+        <Card>
+          <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF", marginBottom: 4 }}>{"GPO savings overview"}</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "6px 0 14px" }}><span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 700, color: "#F59E0B" }}>{"$5.8M+"}</span><span style={{ fontSize: 14.5, color: "#D0DAE6" }}>{"Rebates and discounts"}</span></div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {skynetGPO.map((g) => (<div key={g.category} style={{ background: t.gpoBg, border: t.gpoBorder, borderRadius: 10, padding: "12px 14px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: t.sub, marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: t.gpo, lineHeight: 1 }}>{g.value}</div><div style={{ fontSize: 12, color: t.sub, marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
+            {skynetGPO.map((g) => (<div key={g.category} style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.2)", borderRadius: 10, padding: "12px 14px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: "#B8C8DA", marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: "#F59E0B", lineHeight: 1 }}>{g.value}</div><div style={{ fontSize: 12, color: "#B8C8DA", marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
           </div>
         </Card>
       </div>
