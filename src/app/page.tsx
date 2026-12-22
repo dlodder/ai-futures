@@ -1967,13 +1967,14 @@ function EotWhat() {
   );
 }
 
-// EOT deck stage: lays a scene out on a fixed 1760px design canvas at its natural height, then scales the canvas
+// EOT deck stage: lays a scene out on a fixed 1760 x 880 design canvas (the stage's shape on a 16:9 display), then scales the canvas
 // uniformly to fit the stage (up as well as down, capped at 2x) and centres it. transform: scale inside a box sized
 // to the scaled dimensions keeps pointer input mapped by the browser and leaves no scrollable overflow.
 const EOT_CANVAS_W = 1760;
+const EOT_CANVAS_H = 880;
 const EOT_SIDE_CLEAR = 24;
 const EOT_MAX_SCALE = 2;
-function EotFitCanvas({ narrow = false, children }: { narrow?: boolean; children: React.ReactNode }) {
+function EotFitCanvas({ children }: { children: React.ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ s: 1, h: 0, ready: false });
@@ -1998,7 +1999,7 @@ function EotFitCanvas({ narrow = false, children }: { narrow?: boolean; children
     <div ref={outer} data-eot-fit={fit.s.toFixed(4)} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <div data-eot-box style={{ position: "relative", flexShrink: 0, width: EOT_CANVAS_W * fit.s, height: fit.h * fit.s, visibility: fit.ready ? "visible" : "hidden" }}>
         <div ref={canvas} data-eot-canvas style={{ position: "absolute", left: 0, top: 0, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>
-          <div style={narrow ? { maxWidth: 1144, margin: "0 auto" } : undefined}>{children}</div>
+          <div style={{ minHeight: EOT_CANVAS_H, display: "flex", flexDirection: "column" }}>{children}</div>
         </div>
       </div>
     </div>
@@ -2031,7 +2032,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   };
   const rise = (delay: number): React.CSSProperties => ({ animation: `boltRise 0.7s cubic-bezier(.2,.7,.2,1) ${delay}s both` });
   const eyebrow = (text: string) => <p className="bolt-anim" style={{ ...rise(0), fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, letterSpacing: 1.6, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{text}</p>;
-  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: deck === "eot" ? (compact ? 48 : 60) : compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
+  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: deck === "eot" ? (compact ? 48 : 60) : compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: deck === "eot" ? 0 : compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
   const boltScenes: { id: string; render: () => React.ReactNode }[] = [
     { id: "title", render: () => (
       <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
@@ -2173,14 +2174,14 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   // EOT AIM 28: title plus four scenes for the Exec Team update, each scaled to fit the stage by EotFitCanvas. Wide scenes use the full canvas.
   const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
     // Same as the Bolt Build title scene except the sub line (no cloud vendor named for this audience)
-    { id: "e-title", render: () => (
-      <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ flex: "1 1 520px" }}>
-          {eyebrow("Bolt PaaS \u00B7 Application layer")}
-          <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: 80, lineHeight: 1.05, letterSpacing: -1.5, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
-          <p className="bolt-anim" style={{ ...rise(0.2), fontSize: 24, lineHeight: 1.5, color: "#D0DAE6", margin: "24px 0 0", maxWidth: 620 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+    { id: "e-title", wide: true, render: () => (
+      <div style={{ flex: 1, display: "flex", gap: 64, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ flex: "1 1 0", minWidth: 0 }}>
+          <p className="bolt-anim" style={{ ...rise(0), fontFamily: MONO, fontSize: 20, fontWeight: 600, letterSpacing: 1.8, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
+          <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: 112, lineHeight: 1.05, letterSpacing: -2.4, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
+          <p className="bolt-anim" style={{ ...rise(0.2), fontSize: 30, lineHeight: 1.5, color: "#D0DAE6", margin: "32px 0 0", maxWidth: 760 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
         </div>
-        <div className="bolt-anim" style={{ ...rise(0.3), flex: "0 1 460px" }}><BoltHeroStack autoExplode maxWidth={460} /></div>
+        <div className="bolt-anim" style={{ ...rise(0.3), flex: "0 0 620px" }}><BoltHeroStack autoExplode maxWidth={620} /></div>
       </div>
     ) },
     { id: "e-what", wide: true, render: () => (
@@ -2268,7 +2269,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
         {deck === "eot" ? (
         <div ref={live ? stageRef : undefined} data-eot-stage style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
           <div ref={live ? zoomRef : undefined} style={{ position: "absolute", inset: 0, transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
-            <EotFitCanvas key={scenes[i].id} narrow={!scenes[i].wide}>{scenes[i].render()}</EotFitCanvas>
+            <EotFitCanvas key={scenes[i].id}>{scenes[i].render()}</EotFitCanvas>
           </div>
         </div>
         ) : (
