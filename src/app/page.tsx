@@ -1702,9 +1702,9 @@ function NovaBidPanel() {
 
 type EotOpen = null | "nova" | "practice";
 const eotProofStats = [{ n: 9, pre: "", label: "applications" }, { n: 6, pre: "< ", label: "months, platform included" }, { n: 74, pre: "", label: "features delivered" }];
-const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; width: number; previewZoom: number; liveZoom: number }[] = [
-  { id: "nova", name: "Nova", tag: "Pricing \u00B7 Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", width: 1100, previewZoom: 0.68, liveZoom: 1 },
-  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement \u00B7 Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", width: 1700, previewZoom: 0.44, liveZoom: 0.66 },
+const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; width: number; previewZoom: number; liveZoom: number; textCol: number; scroll: boolean }[] = [
+  { id: "nova", name: "Nova", tag: "Pricing \u00B7 Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", width: 1100, previewZoom: 0.68, liveZoom: 1, textCol: 400, scroll: false },
+  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement \u00B7 Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", width: 1700, previewZoom: 0.44, liveZoom: 1.17, textCol: 340, scroll: true },
 ];
 
 // Scene 3: proof stats and two pilot cards that expand to a live visual. Expansion state lives in the presenter so Esc can collapse first.
@@ -1730,7 +1730,7 @@ function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" |
           const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard />;
           return (
             <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 12, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "18px 22px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
-              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? "0 0 400px" : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: "flex-start" }}>
+              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? `0 0 ${c.textCol}px` : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: "flex-start" }}>
                 <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
                   <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5 }}>{c.name}</span>
                   <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" }}>{c.tag}</span>
@@ -1740,7 +1740,7 @@ function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" |
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: isOpen ? 22 : 8, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
               </button>
               {isOpen ? (
-                <div onClick={(ev) => ev.stopPropagation()} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflow: "hidden", display: "flex", alignItems: "center" }}>
+                <div onClick={(ev) => ev.stopPropagation()} tabIndex={c.scroll ? 0 : undefined} role={c.scroll ? "region" : undefined} aria-label={c.scroll ? c.name + " dashboard, scrollable" : undefined} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflowX: "hidden", overflowY: c.scroll ? "auto" : "hidden", display: "flex", alignItems: c.scroll ? "flex-start" : "center" }}>
                   <div style={{ width: "100%", zoom: c.liveZoom }}>{visual}</div>
                 </div>
               ) : (
