@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 
 // ============================================================
 // SHARED STYLES & COMPONENTS
@@ -1740,7 +1740,7 @@ function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" |
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: isOpen ? 22 : 8, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
               </button>
               {isOpen ? (
-                <div onClick={(ev) => ev.stopPropagation()} tabIndex={c.scroll ? 0 : undefined} role={c.scroll ? "region" : undefined} aria-label={c.scroll ? c.name + " dashboard, scrollable" : undefined} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflowX: "hidden", overflowY: c.scroll ? "auto" : "hidden", display: "flex", alignItems: c.scroll ? "flex-start" : "center" }}>
+                <div onClick={(ev) => ev.stopPropagation()} data-eot-scroll={c.scroll ? "" : undefined} tabIndex={c.scroll ? 0 : undefined} role={c.scroll ? "region" : undefined} aria-label={c.scroll ? c.name + " dashboard, scrollable" : undefined} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflowX: "hidden", overflowY: c.scroll ? "auto" : "hidden", display: "flex", alignItems: c.scroll ? "flex-start" : "center" }}>
                   <div style={{ width: "100%", zoom: c.liveZoom }}>{visual}</div>
                 </div>
               ) : (
@@ -1872,6 +1872,44 @@ function EotWhat() {
   );
 }
 
+// EOT deck stage: lays a scene out on a fixed 1760px design canvas at its natural height, then scales the canvas
+// uniformly to fit the stage (up as well as down, capped at 2x) and centres it. transform: scale inside a box sized
+// to the scaled dimensions keeps pointer input mapped by the browser and leaves no scrollable overflow.
+const EOT_CANVAS_W = 1760;
+const EOT_SIDE_CLEAR = 24;
+const EOT_MAX_SCALE = 2;
+function EotFitCanvas({ narrow = false, children }: { narrow?: boolean; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ s: 1, h: 0, ready: false });
+  useLayoutEffect(() => {
+    const o = outer.current, c = canvas.current;
+    if (!o || !c) return;
+    const calc = () => {
+      const W = o.clientWidth, H = o.clientHeight, h = c.offsetHeight;
+      if (!W || !H || !h) return;
+      const s = Math.max(0.1, Math.min((W - 2 * EOT_SIDE_CLEAR) / EOT_CANVAS_W, (H - 16) / h, EOT_MAX_SCALE));
+      setFit((prev) => (prev.ready && prev.h === h && Math.abs(prev.s - s) < 0.0005 ? prev : { s, h, ready: true }));
+    };
+    calc();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
+    ro?.observe(o);
+    ro?.observe(c);
+    window.addEventListener("resize", calc);
+    document.addEventListener("fullscreenchange", calc);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", calc); document.removeEventListener("fullscreenchange", calc); };
+  }, []);
+  return (
+    <div ref={outer} data-eot-fit={fit.s.toFixed(4)} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <div data-eot-box style={{ position: "relative", flexShrink: 0, width: EOT_CANVAS_W * fit.s, height: fit.h * fit.s, visibility: fit.ready ? "visible" : "hidden" }}>
+        <div ref={canvas} data-eot-canvas style={{ position: "absolute", left: 0, top: 0, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>
+          <div style={narrow ? { maxWidth: 1144, margin: "0 auto" } : undefined}>{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full" | "eot"; start?: number; print?: boolean }) {
   const [scene, setScene] = useState(start);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -1898,7 +1936,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   };
   const rise = (delay: number): React.CSSProperties => ({ animation: `boltRise 0.7s cubic-bezier(.2,.7,.2,1) ${delay}s both` });
   const eyebrow = (text: string) => <p className="bolt-anim" style={{ ...rise(0), fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, letterSpacing: 1.6, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{text}</p>;
-  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
+  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: deck === "eot" ? (compact ? 48 : 60) : compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
   const boltScenes: { id: string; render: () => React.ReactNode }[] = [
     { id: "title", render: () => (
       <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
@@ -2037,7 +2075,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     ...pick(boltScenes, ["who", "close"], "b-"),
     ...pick(dataScenes, ["title", "why", "domains", "reuse", "intent", "close"], "d-"),
   ];
-  // EOT AIM 28: title plus four scenes for the Exec Team update. Wide scenes use more of a 1920 stage.
+  // EOT AIM 28: title plus four scenes for the Exec Team update, each scaled to fit the stage by EotFitCanvas. Wide scenes use the full canvas.
   const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
     ...pick(boltScenes, ["title"], "e-"),
     { id: "e-what", wide: true, render: () => (
@@ -2122,11 +2160,19 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
           <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind={dataI ? "db" : "bolt"} size={20} color={dataI ? DP_COLOR : BOLT_COLOR} />{deck === "eot" ? "Bolt PaaS \u00B7 EOT AIM 28" : deck === "full" ? "Bolt PaaS \u00B7 " + (dataI ? "Bolt Data" : "Bolt Build") : dataI ? "Bolt Data" : "Bolt Build"}</span>
           <BoltButton onClick={onExit} aria-label="Exit presentation" style={{ background: "transparent", padding: "8px 12px", ...hide }}><span style={{ fontSize: 14, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
         </div>
-        <div ref={live ? stageRef : undefined} style={{ position: "relative", flex: 1, display: "flex", alignItems: "center", overflowY: live && zoom ? "hidden" : "auto", overflowX: "hidden" }}>
-          <div ref={live ? zoomRef : undefined} style={{ width: "100%", transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
-            <div key={scenes[i].id} style={{ width: "100%", maxWidth: scenes[i].wide ? 1760 : 1240, margin: "0 auto", padding: "8px 48px 32px", boxSizing: "border-box" }}>{scenes[i].render()}</div>
+        {deck === "eot" ? (
+        <div ref={live ? stageRef : undefined} data-eot-stage style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <div ref={live ? zoomRef : undefined} style={{ position: "absolute", inset: 0, transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
+            <EotFitCanvas key={scenes[i].id} narrow={!scenes[i].wide}>{scenes[i].render()}</EotFitCanvas>
           </div>
         </div>
+        ) : (
+        <div ref={live ? stageRef : undefined} style={{ position: "relative", flex: 1, display: "flex", alignItems: "center", overflowY: live && zoom ? "hidden" : "auto", overflowX: "hidden" }}>
+          <div ref={live ? zoomRef : undefined} style={{ width: "100%", transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
+            <div key={scenes[i].id} style={{ width: "100%", maxWidth: 1240, margin: "0 auto", padding: "8px 48px 32px", boxSizing: "border-box" }}>{scenes[i].render()}</div>
+          </div>
+        </div>
+        )}
         {live && <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />}
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px 24px", gap: 16, ...hide }}>
           <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={i === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: i === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
