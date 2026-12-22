@@ -1632,6 +1632,212 @@ function EotOutcomes() {
   );
 }
 
+// Scene 3: Nova bid comparison. Illustrative figures; totals, advantage and percentage are derived from the rows.
+const NOVA_SPEND = 48000000;
+const novaBidRows: { category: string; competitor: number; mckesson: number }[] = [
+  { category: "Invoice discounts", competitor: 620000, mckesson: 640000 },
+  { category: "Rebates", competitor: 410000, mckesson: 520000 },
+  { category: "One-time rebate", competitor: 0, mckesson: 60000 },
+  { category: "GPO and other value", competitor: 150000, mckesson: 200000 },
+];
+const eotUsd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+
+function NovaBidPanel() {
+  const [hover, setHover] = useState<number | null>(null);
+  const competitor = novaBidRows.reduce((t, r) => t + r.competitor, 0);
+  const mckesson = novaBidRows.reduce((t, r) => t + r.mckesson, 0);
+  const advantage = mckesson - competitor;
+  const pctOfSpend = ((advantage / NOVA_SPEND) * 100).toFixed(2) + "%";
+  const tiles = [
+    { l: "Annual spend", v: "$" + (NOVA_SPEND / 1000000).toFixed(1) + "M", sub: "" },
+    { l: "Competitor package", v: eotUsd(competitor), sub: "" },
+    { l: "McKesson package", v: eotUsd(mckesson), sub: "" },
+    { l: "Savings advantage", v: eotUsd(advantage), sub: "(" + pctOfSpend + " of spend)" },
+  ];
+  const cell: React.CSSProperties = { padding: "10px 18px", fontSize: 18, textAlign: "right", fontVariantNumeric: "tabular-nums" };
+  return (
+    <div data-nova-panel style={{ borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A", boxShadow: "0 0 0 1px rgba(184,200,218,0.4)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 18px", background: "#0F2A52", color: "#FFFFFF" }}>
+        <span style={{ fontSize: 19, fontWeight: 700 }}>{"Nova analysis result \u00B7 Sample Oncology Practice"}</span>
+        <span style={{ fontSize: 16, fontWeight: 700, color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 9px", whiteSpace: "nowrap" }}>Illustrative data</span>
+      </div>
+      <div style={{ padding: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, marginBottom: 14 }}>
+          {tiles.map((t, i) => (
+            <div key={t.l} data-nova-tile style={{ background: i === 3 ? "#0F2A52" : "#FFFFFF", border: "1px solid " + (i === 3 ? "#0F2A52" : "#E2E8F0"), borderRadius: 8, padding: "10px 14px" }}>
+              <div style={{ fontSize: 16, color: i === 3 ? "#D0DAE6" : "#475569" }}>{t.l}</div>
+              <div style={{ fontSize: 26, fontWeight: 700, color: i === 3 ? "#FFFFFF" : "#0F172A", fontVariantNumeric: "tabular-nums", lineHeight: 1.25 }}>{t.v}</div>
+              {t.sub && <div style={{ fontSize: 16, color: "#D0DAE6" }}>{t.sub}</div>}
+            </div>
+          ))}
+        </div>
+        <table style={{ width: "100%", borderCollapse: "collapse", background: "#FFFFFF", border: "1px solid #E2E8F0" }}>
+          <thead>
+            <tr style={{ background: "#E2E8F0" }}>
+              <th scope="col" style={{ ...cell, textAlign: "left", fontSize: 16, fontWeight: 700, color: "#334155" }}>Category</th>
+              <th scope="col" style={{ ...cell, fontSize: 16, fontWeight: 700, color: "#334155" }}>Competitor offer</th>
+              <th scope="col" style={{ ...cell, fontSize: 16, fontWeight: 700, color: "#334155" }}>McKesson proposal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {novaBidRows.map((r, i) => (
+              <tr key={r.category} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{ background: hover === i ? "#DBEAFE" : "transparent", borderTop: "1px solid #E2E8F0" }}>
+                <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 500 }}>{r.category}</th>
+                <td style={cell}>{eotUsd(r.competitor)}</td>
+                <td style={{ ...cell, fontWeight: 600 }}>{eotUsd(r.mckesson)}</td>
+              </tr>
+            ))}
+            <tr data-nova-total onMouseEnter={() => setHover(99)} onMouseLeave={() => setHover(null)} style={{ background: hover === 99 ? "#DBEAFE" : "#F1F5F9", borderTop: "2px solid #0F2A52" }}>
+              <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: 700 }}>Total savings</th>
+              <td style={{ ...cell, fontWeight: 700 }}>{eotUsd(competitor)}</td>
+              <td style={{ ...cell, fontWeight: 700 }}>{eotUsd(mckesson)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+type EotOpen = null | "nova" | "practice";
+const eotProofStats = [{ n: 9, pre: "", label: "applications" }, { n: 6, pre: "< ", label: "months, platform included" }, { n: 74, pre: "", label: "features delivered" }];
+const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: string; why: string; width: number; previewZoom: number; liveZoom: number }[] = [
+  { id: "nova", name: "Nova", tag: "Pricing \u00B7 Pilot", what: "Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal.", why: "A two-to-four-week analysis now takes about a day, fast enough to win the customer.", width: 1100, previewZoom: 0.68, liveZoom: 1 },
+  { id: "practice", name: PRACTICE_NAME, tag: "Customer engagement \u00B7 Pilot", what: "Pulls QBR data from eight to ten back-end systems automatically into one interactive dashboard, replacing the quarterly PowerPoint.", why: "QBR prep that took four to eight hours per account becomes a review, so reps spend that time with the customer.", width: 1700, previewZoom: 0.44, liveZoom: 0.66 },
+];
+
+// Scene 3: proof stats and two pilot cards that expand to a live visual. Expansion state lives in the presenter so Esc can collapse first.
+function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
+  const [ref, inView] = useInViewOnce<HTMLDivElement>(0.2);
+  const p = useCountUp(inView, 1400);
+  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 3 }}>{text}</span>;
+  return (
+    <div ref={ref}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, marginBottom: 16 }}>
+        {eotProofStats.map((st) => (
+          <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", gap: 14, background: "rgba(16,34,66,0.6)", border: "1px solid rgba(45,212,191,0.3)", borderRadius: 12, padding: "10px 24px" }}>
+            <span style={srOnly}>{st.pre + st.n + " " + st.label}</span>
+            <span aria-hidden="true" style={{ fontSize: 52, fontWeight: 700, letterSpacing: -1, lineHeight: 1.1, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.pre + Math.round(st.n * p)}</span>
+            <span aria-hidden="true" style={{ fontSize: 22, fontWeight: 600, color: "#FFFFFF" }}>{st.label}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: 18, height: 540 }}>
+        {eotProofCards.map((c) => {
+          const isOpen = open === c.id;
+          if (open && !isOpen) return null;
+          const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard />;
+          return (
+            <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 12, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "18px 22px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
+              <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? "0 0 400px" : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: "flex-start" }}>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+                  <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5 }}>{c.name}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", color: BOLT_COLOR, border: "1px solid rgba(45,212,191,0.45)", borderRadius: 6, padding: "3px 10px", whiteSpace: "nowrap" }}>{c.tag}</span>
+                </span>
+                <span style={{ display: "block", fontSize: 19, lineHeight: 1.4, color: "#E2EAF2", marginBottom: isOpen ? 18 : 8 }}>{label("What it does")}{c.what}</span>
+                <span style={{ display: "block", fontSize: 19, lineHeight: 1.4, color: "#E2EAF2" }}>{label("Why it matters")}{c.why}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: isOpen ? 22 : 8, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}>{isOpen ? "Select or press Esc to close" : "Select to open the live view"}</span>
+              </button>
+              {isOpen ? (
+                <div onClick={(ev) => ev.stopPropagation()} style={{ flex: 1, minWidth: 0, minHeight: 0, cursor: "default", overflow: "hidden", display: "flex", alignItems: "center" }}>
+                  <div style={{ width: "100%", zoom: c.liveZoom }}>{visual}</div>
+                </div>
+              ) : (
+                <div aria-hidden="true" inert style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 10, pointerEvents: "none" }}>
+                  <div style={{ width: c.width, zoom: c.previewZoom }}>{visual}</div>
+                  <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 48, background: "linear-gradient(rgba(13,28,56,0), rgba(13,28,56,0.95))" }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p style={{ margin: "14px 0 0", fontSize: 19, lineHeight: 1.4, color: "#D0DAE6" }}>{"Also built on Bolt: Meridian (where to grow oncology sites), X-Ray (drug cost transparency), SavingsIQ (GPO rebate modeling) and RetentionIQ (keeping patients in care)."}</p>
+    </div>
+  );
+}
+
+// Scene 4: value cards, planned value by year, teams and what it takes to scale
+const eotValueCards = [
+  { head: "Lower cost to deliver", text: "Applications built on a shared, McKesson-owned platform avoid the cost of traditional custom development." },
+  { head: "Faster innovation", text: "Business teams move from idea to working software in weeks, so more ideas get tested and fewer stall in a queue." },
+  { head: "Enterprise scale", text: "Each new application reuses the same governed platform, data and controls, so the next one costs less to build." },
+];
+const eotValueYears = [{ fy: "FY27", m: 16, planned: false }, { fy: "FY28", m: 21, planned: true }];
+const eotTeams = ["Strategy", "USON", "Generics", "Business Development", "GPO", "Biologics/MID", "Sales Operations"];
+const eotScaleNeeds = ["A larger bench of business-led builders", "Platform engineering and data capacity that keeps pace with demand", "A faster, standard path through governance to production"];
+
+function EotValue() {
+  const [ref, inView] = useInViewOnce<HTMLDivElement>(0.2);
+  const [barsDone, setBarsDone] = useState(false);
+  useEffect(() => {
+    if (!inView) return;
+    if (prefersReducedMotion()) { setBarsDone(true); return; }
+    const id = window.setTimeout(() => setBarsDone(true), 1300);
+    return () => window.clearTimeout(id);
+  }, [inView]);
+  const p = useCountUp(barsDone, 1100);
+  const total = eotValueYears.reduce((t, y) => t + y.m, 0);
+  const maxM = Math.max(...eotValueYears.map((y) => y.m));
+  const BAR_H = 150;
+  const panel: React.CSSProperties = { background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderRadius: 12, padding: "20px 24px", minWidth: 0 };
+  const head = (text: string) => <p style={{ margin: "0 0 14px", fontSize: 22, fontWeight: 700, lineHeight: 1.25, color: "#FFFFFF" }}>{text}</p>;
+  return (
+    <div ref={ref}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
+        {eotValueCards.map((c) => (
+          <div key={c.head} style={{ ...panel, borderTop: `3px solid ${BOLT_COLOR}` }}>
+            <p style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: -0.4, color: "#FFFFFF", lineHeight: 1.2 }}>{c.head}</p>
+            <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: 1.4, color: "#D0DAE6" }}>{c.text}</p>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, marginTop: 18 }}>
+        <div style={panel}>
+          {head("Planned value by year ($M)")}
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 28 }}>
+            <div role="img" aria-label={eotValueYears.map((y) => y.fy + " $" + y.m + " million").join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 22 }}>
+              {eotValueYears.map((y, i) => (
+                <div key={y.fy} data-eot-bar style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 96 }}>
+                  <span data-eot-bar-value style={{ fontSize: 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", marginBottom: 6 }}>{"$" + y.m}</span>
+                  <span data-eot-bar-fill className="bolt-anim" style={{ display: "block", width: "100%", height: Math.round((y.m / maxM) * BAR_H), boxSizing: "border-box", borderRadius: "6px 6px 0 0", background: y.planned ? "rgba(45,212,191,0.28)" : BOLT_COLOR, border: y.planned ? `2px dashed ${BOLT_COLOR}` : "none", borderBottom: "none", transformOrigin: "center bottom", animation: inView ? `eotGrowY 0.8s cubic-bezier(.2,.7,.2,1) ${0.2 + i * 0.25}s both` : undefined }} />
+                  <span style={{ width: "100%", textAlign: "center", borderTop: "2px solid rgba(184,200,218,0.5)", paddingTop: 6, fontSize: 18, fontWeight: 600, color: "#D0DAE6" }}>{y.fy}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ paddingBottom: 34 }}>
+              <span style={srOnly}>{"$" + total + "M AIM28 total"}</span>
+              <p aria-hidden="true" data-eot-total className="bolt-anim" style={{ margin: 0, fontSize: 64, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1, color: EOT_ORANGE, fontVariantNumeric: "tabular-nums", opacity: barsDone ? 1 : 0, transition: "opacity 0.4s ease" }}>{"$" + Math.round(total * p) + "M"}</p>
+              <p aria-hidden="true" style={{ margin: "6px 0 0", fontSize: 20, fontWeight: 600, color: "#FFFFFF", opacity: barsDone ? 1 : 0, transition: "opacity 0.4s ease" }} className="bolt-anim">AIM28 total</p>
+            </div>
+          </div>
+          <p style={{ margin: "12px 0 0", fontSize: 16, color: "#B8C8DA" }}>{"Source: Strategy."}</p>
+        </div>
+        <div style={panel}>
+          {head("7 teams already building, targeting 20 live apps by end of FY27")}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {eotTeams.map((t, i) => (
+              <span key={t} data-eot-chip className="bolt-anim" style={{ fontSize: 19, fontWeight: 600, color: "#FFFFFF", background: "rgba(45,212,191,0.14)", border: "1px solid rgba(45,212,191,0.5)", borderRadius: 999, padding: "7px 16px", animation: inView ? `boltIn 0.4s ease-out ${0.4 + i * 0.28}s both` : undefined }}>{t}</span>
+            ))}
+          </div>
+        </div>
+        <div style={panel}>
+          {head("What it takes to scale")}
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
+            {eotScaleNeeds.map((t) => (
+              <li key={t} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 20, lineHeight: 1.4, color: "#E2EAF2" }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 9, height: 9, marginTop: 10, borderRadius: "50%", background: BOLT_COLOR }} />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <EotBar text="Today this is nine applications in Provider Solutions. The same model can extend across O&M and the enterprise." style={{ marginTop: 18 }} />
+    </div>
+  );
+}
+
 // Scene 1: three steps on the left that light up in step with the live build on the right
 function EotWhat() {
   const [phase, setPhase] = useState<1 | 2 | 3>(1);
@@ -1675,8 +1881,9 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   const [mouse, setMouse] = useState({ x: -999, y: -999 });
   const [origin, setOrigin] = useState("50% 50%");
   const mouseRef = useRef({ x: -999, y: -999 });
-  const liveRef = useRef({ spot: false, zoom: false });
-  liveRef.current = { spot, zoom };
+  const [eotOpen, setEotOpen] = useState<EotOpen>(null);
+  const liveRef = useRef({ spot: false, zoom: false, eotOpen: false });
+  liveRef.current = { spot, zoom, eotOpen: eotOpen !== null };
   const originFor = (x: number, y: number) => {
     const outer = stageRef.current, inner = zoomRef.current;
     if (!outer || !inner) return "50% 50%";
@@ -1849,8 +2056,20 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
         <div className="bolt-anim" style={{ ...rise(0.4), marginTop: 20 }}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
       </div>
     ) },
-    { id: "e-solving", wide: true, render: () => (<div>{eyebrow("03 \u00B7 Proof")}{title("What problems is Bolt solving today?")}</div>) },
-    { id: "e-value", wide: true, render: () => (<div>{eyebrow("04 \u00B7 Value")}{title("O&M now has a repeatable, lower-cost way to innovate")}</div>) },
+    { id: "e-solving", wide: true, render: () => (
+      <div>
+        {eyebrow("03 \u00B7 Proof")}
+        {title("What problems is Bolt solving today?", true)}
+        <div className="bolt-anim" style={rise(0.15)}><EotSolving open={eotOpen} onToggle={(id) => setEotOpen((cur) => (cur === id ? null : id))} /></div>
+      </div>
+    ) },
+    { id: "e-value", wide: true, render: () => (
+      <div>
+        {eyebrow("04 \u00B7 Value")}
+        {title("O&M now has a repeatable, lower-cost way to innovate")}
+        <div className="bolt-anim" style={rise(0.15)}><EotValue /></div>
+      </div>
+    ) },
   ];
   const scenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = deck === "eot" ? eotScenes : deck === "full" ? fullScenes : deck === "data" ? dataScenes : boltScenes;
   const isDataAt = (i: number) => deck === "data" || (deck === "full" && scenes[i].id.startsWith("d-"));
@@ -1880,7 +2099,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       else if (e.key === "End") setScene(last);
       else if (e.key === "l" || e.key === "L") { if (!e.repeat) { setMouse(mouseRef.current); setSpot(true); } }
       else if (e.key === "z" || e.key === "Z") { if (!e.repeat) { setOrigin(originFor(mouseRef.current.x, mouseRef.current.y)); setZoom((z) => !z); } }
-      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else onExit(); }
+      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else if (liveRef.current.eotOpen) setEotOpen(null); else onExit(); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
     const onBlurWin = () => setSpot(false);
@@ -1889,7 +2108,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     window.addEventListener("blur", onBlurWin);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
   }, [last, onExit, print]);
-  useEffect(() => { setZoom(false); }, [scene]);
+  useEffect(() => { setZoom(false); setEotOpen(null); }, [scene]);
   const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
   // One presenter frame for scene i. The live overlay shows the current scene; print mode stacks every scene with controls hidden (layout kept).
   const frame = (i: number, live: boolean) => {
