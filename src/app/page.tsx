@@ -2538,6 +2538,7 @@ function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onTog
 }
 
 function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: number }) {
+  const reduced = useEotReduced();
   const [scene, setScene] = useState(start);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -2546,46 +2547,76 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
   const [zoom, setZoom] = useState(false);
   const [mouse, setMouse] = useState({ x: -999, y: -999 });
   const [origin, setOrigin] = useState("50% 50%");
-  const mouseRef = useRef({ x: -999, y: -999 });
+  const [idle, setIdle] = useState(false);
+  // Pointer position, known only once the pointer has been over the stage. Until then Z and L act at the stage centre.
+  const mouseRef = useRef<{ x: number; y: number } | null>(null);
   const [eotOpen, setEotOpen] = useState<EotOpen>(null);
   const liveRef = useRef({ spot: false, zoom: false, eotOpen: false });
   liveRef.current = { spot, zoom, eotOpen: eotOpen !== null };
+  const lastDismiss = useRef(0);
   const last = eotSceneIds.length - 1;
+  const point = () => {
+    if (mouseRef.current) return mouseRef.current;
+    const r = stageRef.current?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
+  };
   const originFor = (x: number, y: number) => {
     const outer = stageRef.current, inner = zoomRef.current;
     if (!outer || !inner) return "50% 50%";
     const r = outer.getBoundingClientRect();
     return `${x - r.left + outer.scrollLeft - inner.offsetLeft}px ${y - r.top + outer.scrollTop - inner.offsetTop}px`;
   };
-  const onMove = (ev: React.MouseEvent) => {
+  const onStageMove = (ev: React.MouseEvent) => {
     mouseRef.current = { x: ev.clientX, y: ev.clientY };
-    if (liveRef.current.spot) setMouse({ x: ev.clientX, y: ev.clientY });
     if (liveRef.current.zoom) setOrigin(originFor(ev.clientX, ev.clientY));
   };
+  const onMove = (ev: React.MouseEvent) => {
+    if (liveRef.current.spot && mouseRef.current) setMouse({ x: ev.clientX, y: ev.clientY });
+  };
+  // One dismiss path for Escape, the Esc button and a lost fullscreen: zoom first, then an open card, then the deck
+  const exitRef = useRef(onExit);
+  exitRef.current = onExit;
+  const dismiss = React.useCallback((allowExit = true) => {
+    const now = performance.now();
+    if (now - lastDismiss.current < 250) return;
+    lastDismiss.current = now;
+    if (liveRef.current.zoom) setZoom(false);
+    else if (liveRef.current.eotOpen) setEotOpen(null);
+    else if (allowExit) exitRef.current();
+  }, []);
   useEffect(() => {
     boxRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const el = document.documentElement;
     if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    const onFs = () => { if (!document.fullscreenElement) onExit(); };
+    // The browser takes Escape to leave fullscreen before the page sees it, so treat that as one dismiss: it exits the deck only when nothing is open
+    const onFs = () => { if (!document.fullscreenElement) dismiss(); };
     document.addEventListener("fullscreenchange", onFs);
     return () => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("fullscreenchange", onFs);
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     };
-  }, [onExit]);
+  }, [dismiss]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === " " && e.target instanceof Element && e.target.closest("[data-eot-key]")) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); setScene((v) => Math.min(last, v + 1)); }
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); setScene((v) => Math.max(0, v - 1)); }
-      else if (e.key === "Home") setScene(0);
-      else if (e.key === "End") setScene(last);
-      else if (e.key === "l" || e.key === "L") { if (!e.repeat) { setMouse(mouseRef.current); setSpot(true); } }
-      else if (e.key === "z" || e.key === "Z") { if (!e.repeat) { setOrigin(originFor(mouseRef.current.x, mouseRef.current.y)); setZoom((z) => !z); } }
-      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else if (liveRef.current.eotOpen) setEotOpen(null); else onExit(); }
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      const t = e.target instanceof Element ? e.target : null;
+      // A focused control keeps the keys it uses; the deck gets the rest
+      if (t?.closest('input[type="range"]') && (k.startsWith("Arrow") || k === "Home" || k === "End" || k === "PageUp" || k === "PageDown")) return;
+      if (t?.closest('[role="tab"]') && (k === "ArrowLeft" || k === "ArrowRight" || k === "Home" || k === "End")) return;
+      if (t?.closest('button, a[href], [role="tab"]') && (k === " " || k === "Enter")) return;
+      if (t?.closest("[data-eot-scroll]") && (k === "ArrowUp" || k === "ArrowDown" || k === "PageUp" || k === "PageDown" || k === "Home" || k === "End" || k === " ")) return;
+      const go = (to: (v: number) => number) => { e.preventDefault(); if (!e.repeat) setScene(to); };
+      if (k === "ArrowRight" || k === "PageDown" || k === " ") go((v) => Math.min(last, v + 1));
+      else if (k === "ArrowLeft" || k === "PageUp") go((v) => Math.max(0, v - 1));
+      else if (k === "Home") go(() => 0);
+      else if (k === "End") go(() => last);
+      else if (k === "l" || k === "L") { if (!e.repeat) { setMouse(point()); setSpot(true); } }
+      else if (k === "z" || k === "Z") { if (!e.repeat) { const pt = point(); setOrigin(originFor(pt.x, pt.y)); setZoom((z) => !z); } }
+      else if (k === "Escape") { e.preventDefault(); if (!e.repeat) dismiss(); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
     const onBlurWin = () => setSpot(false);
@@ -2593,8 +2624,18 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
     window.addEventListener("keyup", onUp);
     window.addEventListener("blur", onBlurWin);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
-  }, [last, onExit]);
+  }, [last, dismiss]);
   useEffect(() => { setZoom(false); setEotOpen(null); }, [scene]);
+  // The shortcut hint fades after two seconds without input and returns on the next key or pointer move
+  useEffect(() => {
+    let id = 0;
+    const wake = () => { setIdle(false); window.clearTimeout(id); id = window.setTimeout(() => setIdle(true), 2000); };
+    wake();
+    window.addEventListener("mousemove", wake);
+    window.addEventListener("keydown", wake);
+    window.addEventListener("pointerdown", wake);
+    return () => { window.clearTimeout(id); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", wake); window.removeEventListener("pointerdown", wake); };
+  }, []);
   const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
   const id = eotSceneIds[scene];
   return (
@@ -2603,21 +2644,24 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
       <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{"Bolt PaaS · EOT AIM 28"}</span>
-        <BoltButton onClick={onExit} aria-label="Exit presentation" style={{ background: "transparent", padding: "8px 12px" }}><span style={{ fontSize: 14, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
+        <BoltButton onClick={() => dismiss()} aria-label={zoom ? "Leave zoom" : eotOpen ? "Close the open card" : "Exit presentation"} style={{ background: "transparent", padding: "8px 12px" }}><span style={{ fontSize: 16, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
       </div>
-      <div ref={stageRef} data-eot-stage style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
-        <div ref={zoomRef} style={{ position: "absolute", inset: 0, transform: zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
+      <div ref={stageRef} data-eot-stage data-eot-zoom={zoom ? "on" : "off"} onMouseMove={onStageMove} style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <div ref={zoomRef} data-eot-zoomlayer style={{ position: "absolute", inset: 0, transform: zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: reduced ? "none" : "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
           <EotFitCanvas key={id}><EotScene id={id} open={eotOpen} onToggle={(c) => setEotOpen((cur) => (cur === c ? null : c))} /></EotFitCanvas>
         </div>
       </div>
-      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />
-      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px 24px", gap: 16 }}>
+      <div aria-hidden="true" data-eot-spot={spot ? "on" : "off"} style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: reduced ? "none" : "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 32px 12px", gap: 16 }}>
         <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={scene === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: scene === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
           {eotSceneIds.map((sid, j) => (
-            <button key={sid} type="button" aria-label={`Go to scene ${j + 1}`} aria-current={j === scene ? "step" : undefined} onClick={() => setScene(j)} style={{ width: j === scene ? 30 : 10, height: 10, borderRadius: 5, border: "none", padding: 0, cursor: "pointer", background: j === scene ? BOLT_COLOR : "rgba(184,200,218,0.35)", transition: "width 0.3s ease, background 0.3s ease" }} />
+            <button key={sid} type="button" data-eot-dot aria-label={`Go to scene ${j + 1}`} aria-current={j === scene ? "step" : undefined} onClick={() => setScene(j)} style={{ width: j === scene ? 44 : 32, height: 44, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", padding: 0, background: "transparent", cursor: "pointer" }}>
+              <span style={{ display: "block", width: j === scene ? 30 : 10, height: 10, borderRadius: 5, background: j === scene ? BOLT_COLOR : "rgba(184,200,218,0.35)", transition: reduced ? "none" : "width 0.3s ease, background 0.3s ease" }} />
+            </button>
           ))}
-          <span style={{ marginLeft: 12, fontSize: 14, color: "#7F93AE", fontVariantNumeric: "tabular-nums" }}>{`${scene + 1} / ${eotSceneIds.length} · ← → navigate · hold L spotlight · Z zoom`}</span>
+          <span style={{ marginLeft: 12, fontSize: 16, color: "#B8C8DA", fontVariantNumeric: "tabular-nums" }}>{`${scene + 1} / ${eotSceneIds.length}`}</span>
+          <span data-eot-hintline={idle ? "idle" : "awake"} style={{ marginLeft: 8, fontSize: 16, color: "#B8C8DA", opacity: idle ? 0 : 1, transition: reduced ? "none" : "opacity 300ms ease-out" }}>{"· ← → navigate · hold L spotlight · Z zoom"}</span>
         </div>
         <BoltButton onClick={() => setScene((v) => Math.min(last, v + 1))} disabled={scene === last} aria-label="Next scene" style={{ background: "transparent", opacity: scene === last ? 0.35 : 1, padding: "8px 12px" }}><BoltIcon kind="arrow" /></BoltButton>
       </div>
