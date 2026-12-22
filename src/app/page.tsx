@@ -2238,7 +2238,7 @@ function EotWhat() {
           </p>
         </div>
       </div>
-      <div className="bolt-anim" data-eot-payoff={barOn ? "on" : "off"} style={{ marginTop: 16, opacity: barOn ? 1 : 0, transition: "opacity 220ms ease-out" }}><EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." /></div>
+      <div className="bolt-anim" data-eot-payoff={barOn ? "on" : "off"} style={{ marginTop: 16, opacity: barOn ? 1 : 0, transition: "opacity 220ms ease-out" }}><EotBar text="Bolt is the data and infrastructure under every app, not a quick app builder." /></div>
     </div>
   );
 }
