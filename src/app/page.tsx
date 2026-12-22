@@ -1544,7 +1544,7 @@ function BoltBuilders({ autoFill = false }: { autoFill?: boolean }) {
   );
 }
 
-function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full"; start?: number; print?: boolean }) {
+function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full" | "eot"; start?: number; print?: boolean }) {
   const [scene, setScene] = useState(start);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -1569,7 +1569,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   };
   const rise = (delay: number): React.CSSProperties => ({ animation: `boltRise 0.7s cubic-bezier(.2,.7,.2,1) ${delay}s both` });
   const eyebrow = (text: string) => <p className="bolt-anim" style={{ ...rise(0), fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, letterSpacing: 1.6, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{text}</p>;
-  const title = (text: string) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: -1, color: "#FFFFFF", margin: "0 0 32px" }}>{text}</h2>;
+  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 18px" : "0 0 32px" }}>{text}</h2>;
   const boltScenes: { id: string; render: () => React.ReactNode }[] = [
     { id: "title", render: () => (
       <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
@@ -1708,7 +1708,15 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     ...pick(boltScenes, ["who", "close"], "b-"),
     ...pick(dataScenes, ["title", "why", "domains", "reuse", "intent", "close"], "d-"),
   ];
-  const scenes = deck === "full" ? fullScenes : deck === "data" ? dataScenes : boltScenes;
+  // EOT AIM 28: title plus four scenes for the Exec Team update. Wide scenes use more of a 1920 stage.
+  const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
+    ...pick(boltScenes, ["title"], "e-"),
+    { id: "e-what", wide: true, render: () => (<div>{eyebrow("01 \u00B7 What is Bolt?")}{title("Bolt turns business ideas into governed software in weeks.", true)}</div>) },
+    { id: "e-changes", wide: true, render: () => (<div>{eyebrow("02 \u00B7 What it changes")}{title("From months in a queue to a prototype in 2–4 weeks")}</div>) },
+    { id: "e-solving", wide: true, render: () => (<div>{eyebrow("03 \u00B7 Proof")}{title("What problems is Bolt solving today?")}</div>) },
+    { id: "e-value", wide: true, render: () => (<div>{eyebrow("04 \u00B7 Value")}{title("O&M now has a repeatable, lower-cost way to innovate")}</div>) },
+  ];
+  const scenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = deck === "eot" ? eotScenes : deck === "full" ? fullScenes : deck === "data" ? dataScenes : boltScenes;
   const isDataAt = (i: number) => deck === "data" || (deck === "full" && scenes[i].id.startsWith("d-"));
   const last = scenes.length - 1;
   useEffect(() => {
@@ -1754,12 +1762,12 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       <>
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind={dataI ? "db" : "bolt"} size={20} color={dataI ? DP_COLOR : BOLT_COLOR} />{deck === "full" ? "Bolt PaaS \u00B7 " + (dataI ? "Bolt Data" : "Bolt Build") : dataI ? "Bolt Data" : "Bolt Build"}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind={dataI ? "db" : "bolt"} size={20} color={dataI ? DP_COLOR : BOLT_COLOR} />{deck === "eot" ? "Bolt PaaS \u00B7 EOT AIM 28" : deck === "full" ? "Bolt PaaS \u00B7 " + (dataI ? "Bolt Data" : "Bolt Build") : dataI ? "Bolt Data" : "Bolt Build"}</span>
           <BoltButton onClick={onExit} aria-label="Exit presentation" style={{ background: "transparent", padding: "8px 12px", ...hide }}><span style={{ fontSize: 14, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
         </div>
         <div ref={live ? stageRef : undefined} style={{ position: "relative", flex: 1, display: "flex", alignItems: "center", overflowY: live && zoom ? "hidden" : "auto", overflowX: "hidden" }}>
           <div ref={live ? zoomRef : undefined} style={{ width: "100%", transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
-            <div key={scenes[i].id} style={{ width: "100%", maxWidth: 1240, margin: "0 auto", padding: "8px 48px 32px", boxSizing: "border-box" }}>{scenes[i].render()}</div>
+            <div key={scenes[i].id} style={{ width: "100%", maxWidth: scenes[i].wide ? 1760 : 1240, margin: "0 auto", padding: "8px 48px 32px", boxSizing: "border-box" }}>{scenes[i].render()}</div>
           </div>
         </div>
         {live && <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />}
@@ -1795,7 +1803,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     );
   }
   return (
-    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={deck === "full" ? "Bolt PaaS presentation" : deck === "data" ? "Bolt Data presentation" : "Bolt Build presentation"} tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
+    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={deck === "eot" ? "EOT AIM 28 presentation" : deck === "full" ? "Bolt PaaS presentation" : deck === "data" ? "Bolt Data presentation" : "Bolt Build presentation"} tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
       {frame(scene, true)}
     </div>
   );
@@ -5537,6 +5545,17 @@ const paasDeck: { part: "Bolt Build" | "Bolt Data"; label: string; sub: string }
   { part: "Bolt Data", label: "A connected, governed healthcare intelligence ecosystem", sub: "Close" },
 ];
 
+// Keyboard controls shared by the presenter landing pages
+function PresenterKeysGrid() {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
+      {[["→ or space", "Next scene"], ["←", "Previous scene"], ["Hold L", "Spotlight"], ["Z", "Zoom where the pointer is"], ["Esc", "Leave zoom, then exit"]].map(([k, v]) => (
+        <div key={k} style={{ borderRadius: 12, padding: "12px 14px", background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)" }}><p style={{ margin: 0, fontFamily: MONO, fontSize: 16, fontWeight: 700, color: BOLT_COLOR }}>{k}</p><p style={{ margin: "4px 0 0", fontSize: 15, color: "#D0DAE6" }}>{v}</p></div>
+      ))}
+    </div>
+  );
+}
+
 function PaasPresentationPage({ onNavigate }: { onNavigate: Navigate }) {
   const [presenting, setPresenting] = useState<number | null>(null);
   const sections = [{ id: "paas-run", label: "Run of show" }, { id: "paas-keys", label: "Controls" }];
@@ -5572,13 +5591,43 @@ function PaasPresentationPage({ onNavigate }: { onNavigate: Navigate }) {
         })}
       </SolSection>
       <SolSection id="paas-keys" num="02" label="Controls" title="Driving the deck" icon="sliders" color={BOLT_COLOR}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
-          {[["→ or space", "Next scene"], ["←", "Previous scene"], ["Hold L", "Spotlight"], ["Z", "Zoom where the pointer is"], ["Esc", "Leave zoom, then exit"]].map(([k, v]) => (
-            <div key={k} style={{ borderRadius: 12, padding: "12px 14px", background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)" }}><p style={{ margin: 0, fontFamily: MONO, fontSize: 16, fontWeight: 700, color: BOLT_COLOR }}>{k}</p><p style={{ margin: "4px 0 0", fontSize: 15, color: "#D0DAE6" }}>{v}</p></div>
+        <PresenterKeysGrid />
+      </SolSection>
+      <SolFooter strong="Two layers, one platform." text="Go deeper on either layer." onNavigate={onNavigate} cta={{ label: "Bolt Build", target: "bolt", color: BOLT_COLOR }} />
+    </SolPage>
+  );
+}
+
+// EOT AIM 28 (Jan 5): landing page for the five-scene Exec Team deck
+const eotRunOfShow = ["Title", "What is Bolt?", "What it changes", "What it's solving today", "Value and scale"];
+
+function EotPage({ onNavigate }: { onNavigate: Navigate }) {
+  const [presenting, setPresenting] = useState<number | null>(null);
+  const sections = [{ id: "eot-run", label: "Run of show" }, { id: "eot-keys", label: "Controls" }];
+  return (
+    <SolPage id="eot-page">
+      {presenting !== null && <BoltPresenter deck="eot" start={presenting} onExit={() => setPresenting(null)} onNavigate={onNavigate} />}
+      <SolHero eyebrow={"Decks \u00B7 EOT AIM 28 \u00B7 Jan 5"} name="Bolt PaaS" color={BOLT_COLOR}
+        line1="Ideas to governed software in weeks, not months."
+        line2="Five scenes for the Exec Team update: what Bolt is, what it changes, what it solves today, and what it takes to scale."
+        tiles={[{ head: "5 scenes", label: "Title plus four", sub: "About 10 minutes" }, { head: "Live demo", label: "A business owner builds", sub: "Animated, illustrative" }, { head: "Keyboard", label: "Clicker-friendly", sub: "Spotlight and zoom built in" }]}
+        sections={sections} />
+      <div style={{ marginTop: 20 }}>
+        <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
+      </div>
+      <SolSection id="eot-run" num="01" label="Run of show" title="Five scenes, about ten minutes" sub="Select a scene to start presenting from there." icon="list" color={BOLT_COLOR}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
+          {eotRunOfShow.map((label, i) => (
+            <button key={label} type="button" onClick={() => setPresenting(i)} style={{ fontFamily: "inherit", textAlign: "left", cursor: "pointer", borderRadius: 12, padding: "14px 16px", border: `1px solid ${BOLT_COLOR}55`, background: "rgba(16,34,66,0.6)", color: "#FFFFFF" }}>
+              <span style={{ fontFamily: MONO, fontSize: 13, color: BOLT_COLOR }}>{String(i + 1).padStart(2, "0")}</span>
+              <span style={{ display: "block", fontSize: 17, fontWeight: 700, marginTop: 4 }}>{label}</span>
+            </button>
           ))}
         </div>
       </SolSection>
-      <SolFooter strong="Two layers, one platform." text="Go deeper on either layer." onNavigate={onNavigate} cta={{ label: "Bolt Build", target: "bolt", color: BOLT_COLOR }} />
+      <SolSection id="eot-keys" num="02" label="Controls" title="Driving the deck" icon="sliders" color={BOLT_COLOR}>
+        <PresenterKeysGrid />
+      </SolSection>
     </SolPage>
   );
 }
@@ -5610,7 +5659,8 @@ const navGroups = [
     { id: "timeline", label: "AI Evolution", desc: "Four years of AI, era by era" },
     { id: "framework", label: "Knowledge Levels", desc: "Five-level AI skills framework" },
   ]},
-  { label: "ACC", items: [
+  { label: "Decks", items: [
+    { id: "eot", label: "EOT \u00B7 AIM 28", desc: "Bolt update \u00B7 Jan 5" },
     { id: "acc", label: "Accelerate 2026", desc: "Presenter deck \u00B7 Nov 18" },
   ]},
 ];
@@ -5619,7 +5669,7 @@ const APP_CSS = `@keyframes fadeIn { from { opacity: 0; transform: translateY(12
 
 export default function App() {
   const [activePage, setActivePage] = useState("bolt");
-  useEffect(() => { if (typeof window !== "undefined" && window.location.hash.startsWith("#acc")) setActivePage("acc"); }, []);
+  useEffect(() => { if (typeof window === "undefined") return; if (window.location.hash.startsWith("#acc")) setActivePage("acc"); else if (window.location.hash.startsWith("#eot")) setActivePage("eot"); }, []);
   const navigate: Navigate = (id) => { setActivePage(id); setOpenMenu(null); if (typeof window !== "undefined") window.scrollTo(0, 0); };
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [printView, setPrintView] = useState(false);
@@ -5721,6 +5771,7 @@ export default function App() {
         {activePage === "value" && <ValuePage onNavigate={navigate} />}
         {activePage === "timeline" && <TimelinePage onNavigate={navigate} />}
         {activePage === "framework" && <FrameworkPage onNavigate={navigate} />}
+        {activePage === "eot" && <EotPage onNavigate={navigate} />}
         {activePage === "acc" && <AccPage onNavigate={navigate} />}
       </div>
     </div>
