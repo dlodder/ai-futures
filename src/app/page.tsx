@@ -512,6 +512,8 @@ const BOLT_CSS = `
 @keyframes boltBlink { 50% { opacity: 0; } }
 @keyframes boltIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes boltGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+@keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes boltPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .bolt-range { -webkit-appearance: none; appearance: none; background: transparent; }
 .bolt-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 4px; height: 48px; }
@@ -954,52 +956,86 @@ const tlBolt: TlPhase[] = [
 const tlPhaseName = (phases: TlPhase[], w: number) => (phases.find((p) => w < p.to) || phases[phases.length - 1]).name;
 const MONO = "'JetBrains Mono', monospace";
 
-function BoltTimeBar({ big = false }: { big?: boolean }) {
+// Optional overrides for BoltTimeBar. With no config it renders the original 26-week comparison unchanged.
+type TlConfig = {
+  max: number; trad: TlPhase[]; bolt: TlPhase[]; ticks: number[]; hatch: string;
+  tradStatus: (week: number) => { text: string; live: boolean };
+  boltStatus: (week: number) => { text: string; live: boolean };
+  caption: string; tradMarker?: number; laneH?: number; minFont?: number;
+};
+const eotTlTrad: TlPhase[] = [
+  { name: "Business case and capital request", from: 0, to: 6 },
+  { name: "Approval", from: 6, to: 19 },
+  { name: "Scrum team stood up", from: 19, to: 28 },
+];
+const EOT_PROTO = 3;
+const eotTlBolt: TlPhase[] = [
+  { name: "Define the problem", from: 0, to: 1 },
+  { name: "Build the prototype", from: 1, to: EOT_PROTO },
+  { name: "Engineering takes it to production", from: EOT_PROTO, to: 30 },
+];
+const EOT_TL: TlConfig = {
+  max: 30, trad: eotTlTrad, bolt: eotTlBolt, ticks: [0, 6, 12, 18, 24, 30], hatch: "Engineering takes it to production",
+  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "Development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
+  boltStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= EOT_PROTO ? { text: "Working prototype \u00B7 week " + EOT_PROTO, live: true } : { text: tlPhaseName(eotTlBolt, w), live: false },
+  caption: "Illustrative: approval about three months; six to seven months before development starts.",
+  tradMarker: 28, laneH: 40, minFont: 16,
+};
+
+function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
   const [ref, inView] = useInViewOnce<HTMLDivElement>(0.4);
   const [week, setWeek] = useState(0);
   const [manual, setManual] = useState(false);
   const [sweep, setSweep] = useState(0);
   const [focused, setFocused] = useState(false);
+  const MAX = cfg ? cfg.max : TL_MAX;
+  const trad = cfg ? cfg.trad : tlTrad;
+  const bolt = cfg ? cfg.bolt : tlBolt;
+  const hatch = cfg ? cfg.hatch : "In production";
+  const f = (n: number) => Math.max(cfg?.minFont ?? 0, n);
   useEffect(() => {
     if (!inView || manual) return;
-    if (prefersReducedMotion()) { setWeek(TL_MAX); return; }
+    if (prefersReducedMotion()) { setWeek(MAX); return; }
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const x = Math.min(1, (now - start) / 4200);
-      setWeek((x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2) * TL_MAX);
+      setWeek((x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2) * MAX);
       if (x < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, manual, sweep]);
+  }, [inView, manual, sweep, MAX]);
   const replay = () => { setManual(false); setWeek(0); setSweep((s) => s + 1); };
 
   const wk = week <= 0 ? 0 : Math.ceil(week - 0.01);
-  const tradLive = week >= TL_MAX - 0.01;
-  const boltLive = week >= BOLT_LIVE;
+  const cfgTrad = cfg?.tradStatus(week);
+  const cfgBolt = cfg?.boltStatus(week);
+  const tradLive = cfgTrad ? cfgTrad.live : week >= TL_MAX - 0.01;
+  const boltLive = cfgBolt ? cfgBolt.live : week >= BOLT_LIVE;
   const boltWeeks = Math.floor(week - BOLT_LIVE);
-  const tradStatus = week <= 0 ? "Not started" : tradLive ? "Live in production" : tlPhaseName(tlTrad, week);
-  const boltStatus = week <= 0 ? "Not started" : !boltLive ? tlPhaseName(tlBolt, week) : boltWeeks < 1 ? "Live in production" : `Live · ${boltWeeks} week${boltWeeks === 1 ? "" : "s"} in production`;
-  const H = big ? 30 : 24;
-  const pct = (w: number) => `${(w / TL_MAX) * 100}%`;
+  const tradStatus = cfgTrad ? cfgTrad.text : week <= 0 ? "Not started" : tradLive ? "Live in production" : tlPhaseName(tlTrad, week);
+  const boltStatus = cfgBolt ? cfgBolt.text : week <= 0 ? "Not started" : !boltLive ? tlPhaseName(tlBolt, week) : boltWeeks < 1 ? "Live in production" : `Live · ${boltWeeks} week${boltWeeks === 1 ? "" : "s"} in production`;
+  const H = cfg?.laneH ?? (big ? 30 : 24);
+  const pct = (w: number) => `${(w / MAX) * 100}%`;
 
-  const lane = (phases: TlPhase[], color: string, status: string, live: boolean) => (
+  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number) => (
     <div style={{ height: H + 32 }}>
       <div style={{ position: "relative", height: H }}>
         {phases.map((p, i) => {
           const fill = Math.max(0, Math.min(1, (week - p.from) / (p.to - p.from)));
-          const widthPct = ((p.to - p.from) / TL_MAX) * 100;
-          const prod = p.name === "In production";
+          const widthPct = ((p.to - p.from) / MAX) * 100;
+          const prod = p.name === hatch;
           return (
             <div key={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "rgba(184,200,218,0.07)", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
               <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: prod ? `repeating-linear-gradient(135deg, ${color}66 0 8px, ${color}33 8px 16px)` : color, opacity: prod ? 1 : i % 2 ? 0.72 : 0.95 }} />
-              {widthPct > 9 && <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: big ? 14 : 12.5, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>}
+              {widthPct > 9 && <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: f(big ? 14 : 12.5), fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>}
             </div>
           );
         })}
+        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: EOT_ORANGE }} />}
       </div>
-      <p style={{ margin: "7px 0 0", fontSize: big ? 16 : 14.5, fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
+      <p style={{ margin: "7px 0 0", fontSize: f(big ? 16 : 14.5), fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
     </div>
   );
 
@@ -1008,9 +1044,9 @@ function BoltTimeBar({ big = false }: { big?: boolean }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
           <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: big ? 34 : 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: big ? 170 : 128 }}>{"Week " + wk}</span>
-          <span style={{ fontSize: big ? 17 : 15, color: "#B8C8DA" }}>Drag the timeline to compare</span>
+          <span style={{ fontSize: f(big ? 17 : 15), color: "#B8C8DA" }}>Drag the timeline to compare</span>
         </div>
-        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: 14, fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: f(14), fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z" fill="currentColor" /></svg>
           Play
         </button>
@@ -1024,14 +1060,14 @@ function BoltTimeBar({ big = false }: { big?: boolean }) {
         <div style={{ minWidth: 0 }}>
           <div style={{ position: "relative", borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
             <div aria-hidden="true">
-              {lane(tlTrad, "#B8C8DA", tradStatus, tradLive)}
-              {lane(tlBolt, BOLT_COLOR, boltStatus, boltLive)}
+              {lane(trad, "#B8C8DA", tradStatus, tradLive, cfg?.tradMarker)}
+              {lane(bolt, BOLT_COLOR, boltStatus, boltLive)}
             </div>
             <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + 32 + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
               <span style={{ position: "absolute", top: -10, left: -9, width: 20, height: 20, boxSizing: "border-box", borderRadius: "50%", background: BOLT_COLOR, border: "3px solid #FFFFFF", boxShadow: `0 0 16px ${BOLT_COLOR}` }} />
             </div>
             <input
-              type="range" className="bolt-range" min={0} max={TL_MAX} step={0.5}
+              type="range" className="bolt-range" min={0} max={MAX} step={0.5}
               value={Math.round(week * 2) / 2}
               onChange={(ev) => { setManual(true); setWeek(Number(ev.target.value)); }}
               onFocus={(ev) => setFocused(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setFocused(false)}
@@ -1040,17 +1076,21 @@ function BoltTimeBar({ big = false }: { big?: boolean }) {
               style={{ position: "absolute", left: 0, right: 0, top: -14, width: "100%", height: `calc(100% + 14px)`, margin: 0, opacity: 0, cursor: "ew-resize" }}
             />
           </div>
-          <div aria-hidden="true" style={{ position: "relative", height: 18, marginTop: 2 }}>
-            {[0, 4, 8, 12, 16, 20, 26].map((w) => (
-              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === TL_MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: 12, color: "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === TL_MAX ? "26 wk" : "" + w}</span>
+          <div aria-hidden="true" style={{ position: "relative", height: cfg ? 24 : 18, marginTop: 2 }}>
+            {(cfg ? cfg.ticks : [0, 4, 8, 12, 16, 20, 26]).map((w) => (
+              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: f(12), color: cfg ? "#B8C8DA" : "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === MAX ? MAX + " wk" : "" + w}</span>
             ))}
           </div>
         </div>
       </div>
+      {cfg ? (
+        <p style={{ margin: "10px 0 0", textAlign: "right", fontSize: f(13), color: "#B8C8DA" }}>{cfg.caption}</p>
+      ) : (
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
         <p className="bolt-anim" style={{ margin: 0, fontSize: big ? 18 : 16, fontWeight: 700, color: BOLT_COLOR, opacity: tradLive ? 1 : 0, transition: "opacity 0.5s ease" }}>{"Same 26 weeks: the Bolt app has been live for about 22 of them."}</p>
         <p style={{ margin: 0, fontSize: 13, color: "#7F93AE" }}>{"Illustrative: midpoints of the stage timings below"}</p>
       </div>
+      )}
     </div>
   );
 }
@@ -1162,9 +1202,10 @@ const BUILD_DONE = buildLineAt(BUILD_LINES.length - 1) + 600;
 const BUILD_END = BUILD_DONE + 2000;
 const sampleDenials = [{ payer: "Payer A", n: 42 }, { payer: "Payer B", n: 31 }, { payer: "Payer C", n: 24 }, { payer: "Payer D", n: 18 }, { payer: "Other", n: 13 }];
 
-function BoltLiveBuild({ autoStart = false, big = false, onShip }: { autoStart?: boolean; big?: boolean; onShip?: () => void }) {
+function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp, replayKey = 0 }: { autoStart?: boolean; big?: boolean; onShip?: () => void; onPhase?: (phase: 1 | 2 | 3) => void; stamp?: string; replayKey?: number }) {
   const [e, setE] = useState(0);
   const [run, setRun] = useState(0);
+  useEffect(() => { if (replayKey) setRun((r) => r + 1); }, [replayKey]);
   useEffect(() => {
     if (!autoStart) return;
     const id = window.setTimeout(() => setRun((r) => r + 1), 600);
@@ -1185,6 +1226,11 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip }: { autoStart?:
   const typed = BUILD_PROMPT.slice(0, Math.min(BUILD_PROMPT.length, Math.floor(e / CHAR_MS)));
   const shown = started ? BUILD_LINES.filter((_, i) => e >= buildLineAt(i)) : [];
   const done = started && e >= BUILD_DONE;
+  // Phase for callers that mirror the demo: 1 describe (typing), 2 prototype (build lines), 3 build (pull request opened)
+  const phase: 0 | 1 | 2 | 3 = !started ? 0 : e < TYPE_END ? 1 : e < buildLineAt(BUILD_LINES.length - 1) ? 2 : 3;
+  const phaseCb = useRef(onPhase);
+  phaseCb.current = onPhase;
+  useEffect(() => { if (phase) phaseCb.current?.(phase); }, [phase]);
   const fs = big ? 1.12 : 1;
   const paneMin = big ? 380 : 340;
 
@@ -1244,7 +1290,13 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip }: { autoStart?:
               <span style={{ fontSize: 15 * fs }}>{started ? "Building the app..." : "The app appears here when the build finishes"}</span>
             </div>
           ) : (
-            <div className="bolt-anim" style={{ flex: 1, borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A", boxShadow: `0 0 0 1px rgba(45,212,191,0.5), 0 18px 48px rgba(0,0,0,0.35)`, animation: "boltFlip 0.7s ease-out both" }}>
+            <div className="bolt-anim" style={{ position: "relative", flex: 1, borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A", boxShadow: `0 0 0 1px rgba(45,212,191,0.5), 0 18px 48px rgba(0,0,0,0.35)`, animation: "boltFlip 0.7s ease-out both" }}>
+              {stamp && (
+                <span className="bolt-anim" data-eot-stamp style={{ position: "absolute", right: 14, bottom: 14, display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 8, background: "#0B1A33", border: "2px solid #4ADE80", color: "#4ADE80", fontSize: 17, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", transform: "rotate(-4deg)", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", animation: "eotStamp 0.45s ease-out 0.9s both" }}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#4ADE80" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {stamp}
+                </span>
+              )}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 16px", background: "#0F2A52", color: "#FFFFFF" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15 * fs, fontWeight: 700 }}><BoltGlyphIcon kind="app" size={18} color="#93C5FD" />Payer Denials</span>
                 <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 7px" }}>Sample data</span>
@@ -1544,6 +1596,75 @@ function BoltBuilders({ autoFill = false }: { autoFill?: boolean }) {
   );
 }
 
+// ---- EOT AIM 28 deck (Jan 5): scene bodies. The scenes themselves are assembled in BoltPresenter (eotScenes). ----
+const EOT_ORANGE = "#F59E0B";
+const eotSteps: { name: string; tag: string; text: string }[] = [
+  { name: "Describe", tag: "Business-led", text: "The business owner closest to the customer problem defines the need." },
+  { name: "Prototype", tag: "AI-powered", text: "Subject matter experts prototype on Bolt with Claude Code, on governed data." },
+  { name: "Build", tag: "McKesson-governed", text: "Provider Technology takes it to production, with security, user access and audit built in." },
+];
+
+// White payoff panel (orange rule) or navy closing panel used at the foot of the EOT scenes
+function EotBar({ text, tone = "navy", style }: { text: string; tone?: "white" | "navy"; style?: React.CSSProperties }) {
+  const white = tone === "white";
+  return (
+    <p style={{ margin: 0, padding: "13px 24px", borderRadius: 10, fontSize: 22, fontWeight: 700, lineHeight: 1.35, color: white ? "#0B1A33" : "#FFFFFF", background: white ? "#FFFFFF" : "#0F2A52", border: white ? "none" : "1px solid rgba(184,200,218,0.3)", borderLeft: white ? `4px solid ${EOT_ORANGE}` : `4px solid ${BOLT_COLOR}`, ...style }}>{text}</p>
+  );
+}
+
+const eotOutcomes = [
+  { head: "Weeks, not months", sub: "Idea to working prototype, without the funding cycle" },
+  { head: "Built by the experts", sub: "Subject matter experts build; engineering takes it to production" },
+  { head: "No incremental capital", sub: "Built within this year's existing budget" },
+];
+
+// Scene 2: outcome tiles under the timeline
+function EotOutcomes() {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
+      {eotOutcomes.map((o) => (
+        <div key={o.head} style={{ background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderTop: `3px solid ${BOLT_COLOR}`, borderRadius: 12, padding: "20px 24px" }}>
+          <p style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: -0.5, color: "#FFFFFF", lineHeight: 1.15 }}>{o.head}</p>
+          <p style={{ margin: "8px 0 0", fontSize: 19, lineHeight: 1.4, color: "#B8C8DA" }}>{o.sub}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Scene 1: three steps on the left that light up in step with the live build on the right
+function EotWhat() {
+  const [phase, setPhase] = useState<1 | 2 | 3>(1);
+  const [allLit, setAllLit] = useState(false);
+  const [replay, setReplay] = useState(0);
+  useEffect(() => { if (prefersReducedMotion()) setAllLit(true); }, []);
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 3fr)", gap: 24, alignItems: "stretch" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {eotSteps.map((st, i) => {
+            const n = i + 1;
+            const lit = allLit || n === phase;
+            const past = !allLit && n < phase;
+            return (
+              <button key={st.name} type="button" data-eot-key data-eot-step={lit ? "lit" : past ? "half" : "dim"} onClick={() => setReplay((r) => r + 1)} aria-label={`Step ${n}, ${st.name}. ${st.tag}. ${st.text} Select to replay the demo.`}
+                className="bolt-anim" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "inherit", textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "18px 24px", color: "#FFFFFF", border: `2px solid ${lit ? BOLT_COLOR : past ? "rgba(45,212,191,0.4)" : "rgba(184,200,218,0.22)"}`, background: lit ? "rgba(45,212,191,0.16)" : past ? "rgba(45,212,191,0.06)" : "rgba(16,34,66,0.45)", boxShadow: lit && !allLit ? "0 0 28px rgba(45,212,191,0.22)" : "none", opacity: lit ? 1 : past ? 0.8 : 0.55, transition: "opacity 0.4s ease, background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease" }}>
+                <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.4 }}>{n + ". " + st.name}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 0.8, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{st.tag}</span>
+                </span>
+                <span style={{ display: "block", marginTop: 8, fontSize: 20, lineHeight: 1.4, color: "#D0DAE6" }}>{st.text}</span>
+              </button>
+            );
+          })}
+        </div>
+        <BoltLiveBuild autoStart big onPhase={setPhase} stamp="Engineer review" replayKey={replay} />
+      </div>
+      <EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." style={{ marginTop: 10 }} />
+    </div>
+  );
+}
+
 function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full" | "eot"; start?: number; print?: boolean }) {
   const [scene, setScene] = useState(start);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -1569,7 +1690,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   };
   const rise = (delay: number): React.CSSProperties => ({ animation: `boltRise 0.7s cubic-bezier(.2,.7,.2,1) ${delay}s both` });
   const eyebrow = (text: string) => <p className="bolt-anim" style={{ ...rise(0), fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, letterSpacing: 1.6, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{text}</p>;
-  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 18px" : "0 0 32px" }}>{text}</h2>;
+  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
   const boltScenes: { id: string; render: () => React.ReactNode }[] = [
     { id: "title", render: () => (
       <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
@@ -1711,8 +1832,23 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   // EOT AIM 28: title plus four scenes for the Exec Team update. Wide scenes use more of a 1920 stage.
   const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
     ...pick(boltScenes, ["title"], "e-"),
-    { id: "e-what", wide: true, render: () => (<div>{eyebrow("01 \u00B7 What is Bolt?")}{title("Bolt turns business ideas into governed software in weeks.", true)}</div>) },
-    { id: "e-changes", wide: true, render: () => (<div>{eyebrow("02 \u00B7 What it changes")}{title("From months in a queue to a prototype in 2–4 weeks")}</div>) },
+    { id: "e-what", wide: true, render: () => (
+      <div>
+        {eyebrow("01 \u00B7 What is Bolt?")}
+        {title("Bolt turns business ideas into governed software in weeks.", true)}
+        <p className="bolt-anim" style={{ ...rise(0.12), fontSize: 22, lineHeight: 1.45, color: "#D0DAE6", margin: "0 0 12px" }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
+        <div className="bolt-anim" style={rise(0.2)}><EotWhat /></div>
+      </div>
+    ) },
+    { id: "e-changes", wide: true, render: () => (
+      <div>
+        {eyebrow("02 \u00B7 What it changes")}
+        {title("From months in a queue to a prototype in 2–4 weeks")}
+        <div className="bolt-anim" style={rise(0.15)}><BoltTimeBar big cfg={EOT_TL} /></div>
+        <div className="bolt-anim" style={{ ...rise(0.3), marginTop: 8 }}><EotOutcomes /></div>
+        <div className="bolt-anim" style={{ ...rise(0.4), marginTop: 20 }}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
+      </div>
+    ) },
     { id: "e-solving", wide: true, render: () => (<div>{eyebrow("03 \u00B7 Proof")}{title("What problems is Bolt solving today?")}</div>) },
     { id: "e-value", wide: true, render: () => (<div>{eyebrow("04 \u00B7 Value")}{title("O&M now has a repeatable, lower-cost way to innovate")}</div>) },
   ];
@@ -1737,6 +1873,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   useEffect(() => {
     if (print) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " && e.target instanceof Element && e.target.closest("[data-eot-key]")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); setScene((v) => Math.min(last, v + 1)); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); setScene((v) => Math.max(0, v - 1)); }
       else if (e.key === "Home") setScene(0);
