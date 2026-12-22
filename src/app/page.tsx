@@ -959,9 +959,13 @@ const MONO = "'JetBrains Mono', monospace";
 // Optional overrides for BoltTimeBar. With no config it renders the original 26-week comparison unchanged.
 type TlConfig = {
   max: number; trad: TlPhase[]; bolt: TlPhase[]; ticks: number[]; hatch: string;
-  tradStatus: (week: number) => { text: string; live: boolean };
-  boltStatus: (week: number) => { text: string; live: boolean };
-  caption: string; tradMarker?: number; tradMarkerLabel?: string; laneH?: number; minFont?: number;
+  // text is what shows under the lane; aria (when given) is what the slider announces instead
+  tradStatus: (week: number) => { text: string; live: boolean; aria?: string };
+  boltStatus: (week: number) => { text: string; live: boolean; aria?: string };
+  caption: string; tradMarker?: number; tradMarkerLabel?: string; laneH: number;
+  // Leader labels above the Bolt lane for phases too narrow to hold their own name
+  leaders: boolean;
+  fonts: { lane: number; row: number; week: number; hint: number; status: number; tick: number; caption: number; play: number; leader: number };
 };
 const eotTlTrad: TlPhase[] = [
   { name: "Business case and capital request", from: 0, to: 6 },
@@ -976,10 +980,11 @@ const eotTlBolt: TlPhase[] = [
 ];
 const EOT_TL: TlConfig = {
   max: 30, trad: eotTlTrad, bolt: eotTlBolt, ticks: [0, 6, 12, 18, 24, 30], hatch: "Engineering takes it to production",
-  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "Six to seven months in, development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
+  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "", aria: "Six to seven months in, development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
   boltStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= EOT_PROTO ? { text: "Working prototype \u00B7 week " + EOT_PROTO, live: true } : { text: tlPhaseName(eotTlBolt, w), live: false },
   caption: "Illustrative: approval about three months; six to seven months before development starts.",
-  tradMarker: 28, tradMarkerLabel: "Development starts", laneH: 40, minFont: 16,
+  tradMarker: 28, tradMarkerLabel: "Development starts", laneH: 56, leaders: true,
+  fonts: { lane: 20, row: 24, week: 44, hint: 19, status: 19, tick: 17, caption: 17, play: 16, leader: 17 },
 };
 
 function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
@@ -992,7 +997,9 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
   const trad = cfg ? cfg.trad : tlTrad;
   const bolt = cfg ? cfg.bolt : tlBolt;
   const hatch = cfg ? cfg.hatch : "In production";
-  const f = (n: number) => Math.max(cfg?.minFont ?? 0, n);
+  const fz = cfg?.fonts;
+  const STAT = cfg ? 36 : 32; // status line under each lane
+  const LEAD = cfg?.leaders ? 52 : 0; // room above the Bolt lane for two staggered leader labels
   useEffect(() => {
     if (!inView || manual) return;
     if (prefersReducedMotion()) { setWeek(MAX); return; }
@@ -1019,9 +1026,17 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
   const H = cfg?.laneH ?? (big ? 30 : 24);
   const pct = (w: number) => `${(w / MAX) * 100}%`;
 
-  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number, markerLabel?: string) => (
-    <div style={{ height: H + 32 }}>
+  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number, markerLabel?: string, lead = 0) => {
+    const narrow = lead ? phases.filter((p) => ((p.to - p.from) / MAX) * 100 <= 9) : [];
+    return (
+    <div style={{ height: H + STAT + lead, paddingTop: lead, boxSizing: "border-box" }}>
       <div style={{ position: "relative", height: H }}>
+        {narrow.map((p, k) => {
+          const up = 6 + 23 * (narrow.length - k);
+          return (
+            <span key={p.name} data-eot-leader style={{ position: "absolute", left: pct((p.from + p.to) / 2), top: -up, height: up, borderLeft: "1px solid rgba(208,218,230,0.75)", paddingLeft: 7, boxSizing: "border-box", fontSize: fz ? fz.leader : 13, fontWeight: 600, lineHeight: "22px", color: "#D0DAE6", whiteSpace: "nowrap" }}>{p.name}</span>
+          );
+        })}
         {phases.map((p, i) => {
           const fill = Math.max(0, Math.min(1, (week - p.from) / (p.to - p.from)));
           const widthPct = ((p.to - p.from) / MAX) * 100;
@@ -1029,42 +1044,45 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
           return (
             <div key={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "rgba(184,200,218,0.07)", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
               <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: prod ? `repeating-linear-gradient(135deg, ${color}66 0 8px, ${color}33 8px 16px)` : color, opacity: prod ? 1 : i % 2 ? 0.72 : 0.95 }} />
-              {widthPct > 9 && <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: f(big ? 14 : 12.5), fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>}
+              {widthPct > 9 && (fz
+                ? <span style={{ position: "relative", display: "flex", alignItems: "center", height: "100%", boxSizing: "border-box", padding: "0 14px", lineHeight: 1.12, fontSize: fz.lane, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", overflow: "hidden" }}>{p.name}</span>
+                : <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: big ? 14 : 12.5, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>)}
             </div>
           );
         })}
-        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: markerLabel ? -28 : -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF" }} />}
-        {marker !== undefined && markerLabel && <span data-eot-marker-label style={{ position: "absolute", top: H + 7, right: `calc(100% - ${pct(marker)})`, paddingRight: 8, fontSize: 16, fontWeight: 700, lineHeight: "21px", color: "#FFFFFF", whiteSpace: "nowrap" }}>{markerLabel}</span>}
+        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: markerLabel ? -(STAT - 4) : -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF" }} />}
+        {marker !== undefined && markerLabel && <span data-eot-marker-label style={{ position: "absolute", top: H + 8, right: `calc(100% - ${pct(marker)})`, paddingRight: 9, fontSize: fz ? fz.status : 16, fontWeight: 700, lineHeight: "25px", color: "#FFFFFF", whiteSpace: "nowrap" }}>{markerLabel}</span>}
       </div>
-      <p style={{ margin: "7px 0 0", fontSize: f(big ? 16 : 14.5), fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
+      <p style={{ margin: fz ? "8px 0 0" : "7px 0 0", fontSize: fz ? fz.status : big ? 16 : 14.5, fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
     </div>
-  );
+    );
+  };
 
   return (
-    <div ref={ref} style={{ marginBottom: 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+    <div ref={ref} style={{ marginBottom: cfg ? 0 : 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: cfg ? 22 : 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-          <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: big ? 34 : 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: big ? 170 : 128 }}>{"Week " + wk}</span>
-          <span style={{ fontSize: f(big ? 17 : 15), color: "#B8C8DA" }}>Drag the timeline to compare</span>
+          <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: fz ? fz.week : big ? 34 : 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: fz ? 224 : big ? 170 : 128, lineHeight: fz ? 1.1 : undefined }}>{"Week " + wk}</span>
+          <span style={{ fontSize: fz ? fz.hint : big ? 17 : 15, color: "#B8C8DA" }}>Drag the timeline to compare</span>
         </div>
-        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: f(14), fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: fz ? fz.play : 14, fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z" fill="currentColor" /></svg>
           Play
         </button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(88px, 140px) minmax(0, 1fr)", gap: "0 16px" }}>
         <div aria-hidden="true">
-          {([["Traditional", "#FFFFFF"], ["With Bolt", BOLT_COLOR]] as const).map(([label, color]) => (
-            <div key={label} style={{ height: H + 32, lineHeight: `${H}px`, fontSize: big ? 19 : 17, fontWeight: 600, color }}>{label}</div>
+          {([["Traditional", "#FFFFFF", 0], ["With Bolt", BOLT_COLOR, LEAD]] as const).map(([label, color, lead]) => (
+            <div key={label} style={{ height: H + STAT + lead, paddingTop: lead, boxSizing: "border-box", lineHeight: `${H}px`, fontSize: fz ? fz.row : big ? 19 : 17, fontWeight: 600, color }}>{label}</div>
           ))}
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ position: "relative", borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
             <div aria-hidden="true">
               {lane(trad, "#B8C8DA", tradStatus, tradLive, cfg?.tradMarker, cfg?.tradMarkerLabel)}
-              {lane(bolt, BOLT_COLOR, boltStatus, boltLive)}
+              {lane(bolt, BOLT_COLOR, boltStatus, boltLive, undefined, undefined, LEAD)}
             </div>
-            <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + 32 + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
+            <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + STAT + LEAD + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
               <span style={{ position: "absolute", top: -10, left: -9, width: 20, height: 20, boxSizing: "border-box", borderRadius: "50%", background: BOLT_COLOR, border: "3px solid #FFFFFF", boxShadow: `0 0 16px ${BOLT_COLOR}` }} />
             </div>
             <input
@@ -1073,19 +1091,19 @@ function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
               onChange={(ev) => { setManual(true); setWeek(Number(ev.target.value)); }}
               onFocus={(ev) => setFocused(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setFocused(false)}
               aria-label="Weeks since kickoff"
-              aria-valuetext={`Week ${wk}. Traditional: ${tradStatus}. With Bolt: ${boltStatus}.`}
+              aria-valuetext={`Week ${wk}. Traditional: ${cfgTrad?.aria ?? tradStatus}. With Bolt: ${cfgBolt?.aria ?? boltStatus}.`}
               style={{ position: "absolute", left: 0, right: 0, top: -14, width: "100%", height: `calc(100% + 14px)`, margin: 0, opacity: 0, cursor: "ew-resize" }}
             />
           </div>
-          <div aria-hidden="true" style={{ position: "relative", height: cfg ? 24 : 18, marginTop: 2 }}>
+          <div aria-hidden="true" style={{ position: "relative", height: cfg ? 26 : 18, marginTop: 2 }}>
             {(cfg ? cfg.ticks : [0, 4, 8, 12, 16, 20, 26]).map((w) => (
-              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: f(12), color: cfg ? "#B8C8DA" : "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === MAX ? MAX + " wk" : "" + w}</span>
+              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: fz ? fz.tick : 12, color: cfg ? "#B8C8DA" : "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === MAX ? MAX + " wk" : "" + w}</span>
             ))}
           </div>
         </div>
       </div>
       {cfg ? (
-        <p style={{ margin: "10px 0 0", textAlign: "right", fontSize: f(13), color: "#B8C8DA" }}>{cfg.caption}</p>
+        <p style={{ margin: "8px 0 0", textAlign: "right", fontSize: cfg.fonts.caption, color: "#B8C8DA" }}>{cfg.caption}</p>
       ) : (
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
         <p className="bolt-anim" style={{ margin: 0, fontSize: big ? 18 : 16, fontWeight: 700, color: BOLT_COLOR, opacity: tradLive ? 1 : 0, transition: "opacity 0.5s ease" }}>{"Same 26 weeks: the Bolt app has been live for about 22 of them."}</p>
@@ -1709,10 +1727,10 @@ function EotBar({ text, tone = "navy", size = 22, style }: { text: string; tone?
   );
 }
 
-const eotOutcomes = [
-  { head: "Weeks, not months", sub: "Idea to working prototype, without the funding cycle" },
-  { head: "Built by the experts", sub: "Subject matter experts build; engineering takes it to production" },
-  { head: "No incremental capital", sub: "Built within this year's existing budget" },
+const eotOutcomes: { head: string; sub: string; icon: BoltGlyph }[] = [
+  { head: "Weeks, not months", sub: "Idea to working prototype, without the funding cycle", icon: "bolt" },
+  { head: "Built by the experts", sub: "Subject matter experts build; engineering takes it to production", icon: "people" },
+  { head: "No incremental capital", sub: "Built within this year's existing budget", icon: "briefcase" },
 ];
 
 // Scene 2: outcome tiles under the timeline
@@ -1720,9 +1738,10 @@ function EotOutcomes() {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
       {eotOutcomes.map((o) => (
-        <div key={o.head} style={{ background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderTop: `3px solid ${BOLT_COLOR}`, borderRadius: 12, padding: "20px 24px" }}>
-          <p style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: -0.5, color: "#FFFFFF", lineHeight: 1.15 }}>{o.head}</p>
-          <p style={{ margin: "8px 0 0", fontSize: 19, lineHeight: 1.4, color: "#B8C8DA" }}>{o.sub}</p>
+        <div key={o.head} style={{ background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderTop: `3px solid ${BOLT_COLOR}`, borderRadius: 12, padding: "20px 26px", minHeight: 190, boxSizing: "border-box" }}>
+          <BoltGlyphIcon kind={o.icon} size={30} />
+          <p style={{ margin: "10px 0 0", fontSize: 36, fontWeight: 700, letterSpacing: -0.6, color: "#FFFFFF", lineHeight: 1.15 }}>{o.head}</p>
+          <p style={{ margin: "6px 0 0", fontSize: 21, lineHeight: 1.4, color: "#B8C8DA" }}>{o.sub}</p>
         </div>
       ))}
     </div>
@@ -2192,12 +2211,11 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       </div>
     ) },
     { id: "e-changes", wide: true, render: () => (
-      <div>
-        {eyebrow("02 \u00B7 What it changes")}
-        {title("From months in a queue to a prototype in 2–4 weeks")}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div>{eyebrow("02 \u00B7 What it changes")}{title("From months in a queue to a prototype in 2–4 weeks")}</div>
         <div className="bolt-anim" style={rise(0.15)}><BoltTimeBar big cfg={EOT_TL} /></div>
-        <div className="bolt-anim" style={{ ...rise(0.3), marginTop: 8 }}><EotOutcomes /></div>
-        <div className="bolt-anim" style={{ ...rise(0.4), marginTop: 20 }}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
+        <div className="bolt-anim" style={rise(0.3)}><EotOutcomes /></div>
+        <div className="bolt-anim" style={rise(0.4)}><EotBar size={24} text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
       </div>
     ) },
     { id: "e-solving", wide: true, render: () => (
