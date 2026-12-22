@@ -1819,11 +1819,11 @@ function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" |
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: 18, height: 540 }}>
+      <div style={{ display: "grid", gridTemplateColumns: open ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: 18, height: 580 }}>
         {eotProofCards.map((c) => {
           const isOpen = open === c.id;
           if (open && !isOpen) return null;
-          const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard />;
+          const visual = c.id === "nova" ? <NovaBidPanel /> : <PracticeDashboard light />;
           return (
             <div key={c.id} data-eot-card={isOpen ? "open" : "closed"} onClick={() => onToggle(c.id)} className="bolt-anim" style={{ minHeight: 0, minWidth: 0, display: "flex", flexDirection: isOpen ? "row" : "column", gap: isOpen ? 28 : 12, cursor: "pointer", background: "rgba(16,34,66,0.6)", border: `1px solid ${isOpen ? BOLT_COLOR : "rgba(184,200,218,0.25)"}`, borderRadius: 14, padding: "18px 22px", overflow: "hidden", animation: isOpen ? "boltIn 0.3s ease-out both" : undefined }}>
               <button type="button" data-eot-key aria-expanded={isOpen} style={{ flex: isOpen ? `0 0 ${c.textCol}px` : "0 0 auto", display: "block", fontFamily: "inherit", textAlign: "left", cursor: "pointer", background: "transparent", border: "none", padding: 0, color: "#FFFFFF", alignSelf: "flex-start" }}>
@@ -1849,7 +1849,6 @@ function EotSolving({ open, onToggle }: { open: EotOpen; onToggle: (id: "nova" |
           );
         })}
       </div>
-      <p style={{ margin: "14px 0 0", fontSize: 19, lineHeight: 1.4, color: "#D0DAE6" }}>{"Also built on Bolt: Meridian (where to grow oncology sites), X-Ray (drug cost transparency), SavingsIQ (GPO rebate modeling) and RetentionIQ (keeping patients in care)."}</p>
     </div>
   );
 }
@@ -4290,45 +4289,57 @@ function PiqAskDemo() {
   );
 }
 
-function PracticeDashboard() {
+// Light variant (EOT deck): white panel beside the Nova panel. Hues kept, darkened where they fall below 4.5:1 on white.
+const PRACTICE_LIGHT_HUES: Record<string, string> = { "#10B981": "#047857", "#F59E0B": "#B45309", "#3B82F6": "#1D4ED8", "#8B5CF6": "#6D28D9" };
+
+function PracticeDashboard({ light = false }: { light?: boolean }) {
   const [activeSection, setActiveSection] = useState(0);
   const sec = skynetSections[activeSection];
+  const t = light ? {
+    text: "#0B1A33", sub: "#475569", body: "#0B1A33", soft: "#475569", headerBg: "#FFFFFF", headerBorder: "1px solid #E2E8F0", kpiBg: "#FFFFFF", kpiBorder: "1px solid #E2E8F0",
+    tabsBg: "#FFFFFF", tabsBorder: "1px solid #E2E8F0", track: "#E2E8F0", iv: "#2563EB", mid: "#059669", up: "#047857", down: "#B91C1C", gpo: "#B45309", gpoBg: "#FFFBEB", gpoBorder: "1px solid #FDE68A",
+  } : {
+    text: "#FFFFFF", sub: "#B8C8DA", body: "#E2EAF2", soft: "#D0DAE6", headerBg: "rgba(16,34,66,0.75)", headerBorder: "1px solid rgba(148,163,184,0.15)", kpiBg: "rgba(16,34,66,0.5)", kpiBorder: "1px solid rgba(148,163,184,0.1)",
+    tabsBg: "rgba(16,34,66,0.4)", tabsBorder: "1px solid rgba(148,163,184,0.12)", track: "rgba(184,200,218,0.1)", iv: "#3B82F6", mid: "#10B981", up: "#34D399", down: "#F87171", gpo: "#F59E0B", gpoBg: "rgba(245,158,11,0.07)", gpoBorder: "1px solid rgba(245,158,11,0.2)",
+  };
+  const hue = (c: string) => (light ? PRACTICE_LIGHT_HUES[c] ?? c : c);
+  const cardStyle: React.CSSProperties | undefined = light ? { background: "#FFFFFF", border: "1px solid #E2E8F0" } : undefined;
   return (
-    <div>
-      <div style={{ background: "rgba(16,34,66,0.75)", border: "1px solid rgba(148,163,184,0.15)", borderRadius: "12px 12px 0 0", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div><div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF" }}>{"Springfield Medical Center"}</div><div style={{ fontSize: 13, color: "#B8C8DA", marginTop: 2 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div></div>
-        <span style={{ fontSize: 12, color: "#B8C8DA", fontFamily: MONO }}>{"Sample practice · illustrative data"}</span>
+    <div data-practice-light={light ? "" : undefined} style={light ? { background: "#F8FAFC", color: "#0B1A33", borderRadius: 12, padding: 12, boxShadow: "0 0 0 1px rgba(184,200,218,0.4)" } : undefined}>
+      <div style={{ background: t.headerBg, border: t.headerBorder, borderRadius: "12px 12px 0 0", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div><div style={{ fontSize: 18, fontWeight: 700, color: t.text }}>{"Springfield Medical Center"}</div><div style={{ fontSize: 13, color: t.sub, marginTop: 2 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div></div>
+        <span style={{ fontSize: 12, color: t.sub, fontFamily: MONO }}>{"Sample practice · illustrative data"}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
-        {skynetKPIs.map((kpi) => (<div key={kpi.label} style={{ background: "rgba(16,34,66,0.5)", border: "1px solid rgba(148,163,184,0.1)", padding: "18px 20px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: "#B8C8DA", marginBottom: 8 }}>{kpi.label}</div><div style={{ fontSize: 28, fontWeight: 700, color: kpi.color, fontFamily: MONO, lineHeight: 1 }}>{kpi.value}</div><div style={{ fontSize: 13.5, color: "#B8C8DA", marginTop: 6 }}>{kpi.sub}</div></div>))}
+        {skynetKPIs.map((kpi) => (<div key={kpi.label} style={{ background: t.kpiBg, border: t.kpiBorder, padding: "18px 20px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: t.sub, marginBottom: 8 }}>{kpi.label}</div><div style={{ fontSize: 28, fontWeight: 700, color: hue(kpi.color), fontFamily: MONO, lineHeight: 1 }}>{kpi.value}</div><div style={{ fontSize: 13.5, color: t.sub, marginTop: 6 }}>{kpi.sub}</div></div>))}
       </div>
-      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", background: "rgba(16,34,66,0.4)", border: "1px solid rgba(148,163,184,0.12)", borderTop: "none", borderRadius: "0 0 12px 12px", overflow: "hidden" }}>
-        {skynetSections.map((s, i) => (<button key={s.id} type="button" role="tab" aria-selected={activeSection === i} onClick={() => setActiveSection(i)} style={{ flex: "1 1 120px", fontFamily: "inherit", padding: "12px 8px", background: activeSection === i ? `${s.color}18` : "transparent", border: "none", borderBottom: `2px solid ${activeSection === i ? s.color : "transparent"}`, cursor: "pointer", fontSize: 13, fontWeight: activeSection === i ? 700 : 500, color: activeSection === i ? "#FFFFFF" : "#B8C8DA" }}>{s.label}</button>))}
+      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", background: t.tabsBg, border: t.tabsBorder, borderTop: "none", borderRadius: "0 0 12px 12px", overflow: "hidden" }}>
+        {skynetSections.map((s, i) => (<button key={s.id} type="button" role="tab" aria-selected={activeSection === i} onClick={() => setActiveSection(i)} style={{ flex: "1 1 120px", fontFamily: "inherit", padding: "12px 8px", background: activeSection === i ? (light ? "rgba(0,90,140,0.1)" : `${s.color}18`) : "transparent", border: "none", borderBottom: `2px solid ${activeSection === i ? (light ? MCK_BLUE : s.color) : "transparent"}`, cursor: "pointer", fontSize: 13, fontWeight: activeSection === i ? 700 : 500, color: activeSection === i ? (light ? MCK_BLUE : "#FFFFFF") : t.sub }}>{s.label}</button>))}
       </div>
-      <div role="tabpanel" key={sec.id} className="bolt-anim" style={{ margin: "12px 0 0", background: `${sec.color}10`, border: `1px solid ${sec.color}44`, borderRadius: 12, padding: "16px 20px", animation: "boltIn 0.3s ease-out both" }}>
-        <p style={{ margin: 0, fontSize: 15.5, color: "#E2EAF2", lineHeight: 1.6 }}><strong style={{ color: sec.color }}>{sec.label + ": "}</strong>{sec.description}</p>
+      <div role="tabpanel" key={sec.id} className="bolt-anim" style={{ margin: "12px 0 0", background: light ? "#F1F5F9" : `${sec.color}10`, border: light ? "1px solid #E2E8F0" : `1px solid ${sec.color}44`, borderRadius: 12, padding: "16px 20px", animation: "boltIn 0.3s ease-out both" }}>
+        <p style={{ margin: 0, fontSize: 15.5, color: t.body, lineHeight: 1.6 }}><strong style={{ color: light ? MCK_BLUE : sec.color }}>{sec.label + ": "}</strong>{sec.description}</p>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 12, marginTop: 12 }}>
-        <Card>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF", marginBottom: 4 }}>{"Top 10 drugs by spend"}</div>
-          <div style={{ fontSize: 13.5, color: "#B8C8DA", marginBottom: 12 }}>{"Quarter spend and change vs prior quarter"}</div>
+        <Card style={cardStyle}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>{"Top 10 drugs by spend"}</div>
+          <div style={{ fontSize: 13.5, color: t.sub, marginBottom: 12 }}>{"Quarter spend and change vs prior quarter"}</div>
           <div style={{ display: "grid", gap: 6 }}>
             {skynetTopDrugs.map((d, i) => { const max = 542800; const val = Number(d.spend.replace(/[$,]/g, "")); return (
               <div key={d.name} style={{ display: "grid", gridTemplateColumns: "100px minmax(0, 1fr) 76px 48px", gap: 8, alignItems: "center", fontSize: 13.5 }}>
-                <span style={{ color: "#FFFFFF", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.name}</span>
-                <span style={{ height: 8, borderRadius: 4, background: "rgba(184,200,218,0.1)", overflow: "hidden" }}><span className="bolt-anim" style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? "#3B82F6" : "#10B981", transformOrigin: "left center", animation: `boltGrowX 0.6s ease ${i * 0.05}s both` }} /></span>
-                <span style={{ fontFamily: MONO, color: "#E2EAF2", textAlign: "right" }}>{d.spend}</span>
-                <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? "#34D399" : "#F87171", textAlign: "right" }}>{d.change}</span>
+                <span style={{ color: t.text, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.name}</span>
+                <span style={{ height: 8, borderRadius: 4, background: t.track, overflow: "hidden" }}><span className="bolt-anim" style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? t.iv : t.mid, transformOrigin: "left center", animation: `boltGrowX 0.6s ease ${i * 0.05}s both` }} /></span>
+                <span style={{ fontFamily: MONO, color: t.body, textAlign: "right" }}>{d.spend}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? t.up : t.down, textAlign: "right" }}>{d.change}</span>
               </div>
             ); })}
           </div>
-          <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 12.5, color: "#B8C8DA" }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#3B82F6", marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#10B981", marginRight: 6 }} />{"MID"}</span></div>
+          <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 12.5, color: t.sub }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: t.iv, marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: t.mid, marginRight: 6 }} />{"MID"}</span></div>
         </Card>
-        <Card>
-          <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF", marginBottom: 4 }}>{"GPO savings overview"}</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "6px 0 14px" }}><span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 700, color: "#F59E0B" }}>{"$5.8M+"}</span><span style={{ fontSize: 14.5, color: "#D0DAE6" }}>{"Rebates and discounts"}</span></div>
+        <Card style={cardStyle}>
+          <div style={{ fontSize: 16, fontWeight: 700, color: t.text, marginBottom: 4 }}>{"GPO savings overview"}</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "6px 0 14px" }}><span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 700, color: t.gpo }}>{"$5.8M+"}</span><span style={{ fontSize: 14.5, color: t.soft }}>{"Rebates and discounts"}</span></div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {skynetGPO.map((g) => (<div key={g.category} style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.2)", borderRadius: 10, padding: "12px 14px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: "#B8C8DA", marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: "#F59E0B", lineHeight: 1 }}>{g.value}</div><div style={{ fontSize: 12, color: "#B8C8DA", marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
+            {skynetGPO.map((g) => (<div key={g.category} style={{ background: t.gpoBg, border: t.gpoBorder, borderRadius: 10, padding: "12px 14px" }}><div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: t.sub, marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 19, fontWeight: 700, color: t.gpo, lineHeight: 1 }}>{g.value}</div><div style={{ fontSize: 12, color: t.sub, marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
           </div>
         </Card>
       </div>
