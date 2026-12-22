@@ -954,160 +954,103 @@ const tlBolt: TlPhase[] = [
 const tlPhaseName = (phases: TlPhase[], w: number) => (phases.find((p) => w < p.to) || phases[phases.length - 1]).name;
 const MONO = "'JetBrains Mono', monospace";
 
-// Optional overrides for BoltTimeBar. With no config it renders the original 26-week comparison unchanged.
-type TlConfig = {
-  max: number; trad: TlPhase[]; bolt: TlPhase[]; ticks: number[]; hatch: string;
-  // text is what shows under the lane; aria (when given) is what the slider announces instead
-  tradStatus: (week: number) => { text: string; live: boolean; aria?: string };
-  boltStatus: (week: number) => { text: string; live: boolean; aria?: string };
-  caption: string; tradMarker?: number; tradMarkerLabel?: string; laneH: number;
-  // Leader labels above the Bolt lane for phases too narrow to hold their own name
-  leaders: boolean;
-  fonts: { lane: number; row: number; week: number; hint: number; status: number; tick: number; caption: number; play: number; leader: number };
-};
-const eotTlTrad: TlPhase[] = [
-  { name: "Business case and capital request", from: 0, to: 6 },
-  { name: "Approval", from: 6, to: 19 },
-  { name: "Scrum team stood up", from: 19, to: 28 },
-];
-const EOT_PROTO = 3;
-const eotTlBolt: TlPhase[] = [
-  { name: "Define the problem", from: 0, to: 1 },
-  { name: "Build the prototype", from: 1, to: EOT_PROTO },
-  { name: "Engineering takes it to production", from: EOT_PROTO, to: 30 },
-];
-const EOT_TL: TlConfig = {
-  max: 30, trad: eotTlTrad, bolt: eotTlBolt, ticks: [0, 6, 12, 18, 24, 30], hatch: "Engineering takes it to production",
-  tradStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= 28 ? { text: "", aria: "Six to seven months in, development starts", live: true } : { text: tlPhaseName(eotTlTrad, w), live: false },
-  boltStatus: (w) => w <= 0 ? { text: "Not started", live: false } : w >= EOT_PROTO ? { text: "Working prototype \u00B7 week " + EOT_PROTO, live: true } : { text: tlPhaseName(eotTlBolt, w), live: false },
-  caption: "Illustrative: approval about three months; six to seven months before development starts.",
-  tradMarker: 28, tradMarkerLabel: "Development starts", laneH: 56, leaders: true,
-  fonts: { lane: 20, row: 24, week: 44, hint: 19, status: 19, tick: 17, caption: 17, play: 16, leader: 17 },
-};
-
-function BoltTimeBar({ big = false, cfg }: { big?: boolean; cfg?: TlConfig }) {
+function BoltTimeBar({ big = false }: { big?: boolean }) {
   const [ref, inView] = useInViewOnce<HTMLDivElement>(0.4);
   const [week, setWeek] = useState(0);
   const [manual, setManual] = useState(false);
   const [sweep, setSweep] = useState(0);
   const [focused, setFocused] = useState(false);
-  const MAX = cfg ? cfg.max : TL_MAX;
-  const trad = cfg ? cfg.trad : tlTrad;
-  const bolt = cfg ? cfg.bolt : tlBolt;
-  const hatch = cfg ? cfg.hatch : "In production";
-  const fz = cfg?.fonts;
-  const STAT = cfg ? 36 : 32; // status line under each lane
-  const LEAD = cfg?.leaders ? 52 : 0; // room above the Bolt lane for two staggered leader labels
   useEffect(() => {
     if (!inView || manual) return;
-    if (prefersReducedMotion()) { setWeek(MAX); return; }
+    if (prefersReducedMotion()) { setWeek(TL_MAX); return; }
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const x = Math.min(1, (now - start) / 4200);
-      setWeek((x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2) * MAX);
+      setWeek((x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2) * TL_MAX);
       if (x < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, manual, sweep, MAX]);
+  }, [inView, manual, sweep]);
   const replay = () => { setManual(false); setWeek(0); setSweep((s) => s + 1); };
 
   const wk = week <= 0 ? 0 : Math.ceil(week - 0.01);
-  const cfgTrad = cfg?.tradStatus(week);
-  const cfgBolt = cfg?.boltStatus(week);
-  const tradLive = cfgTrad ? cfgTrad.live : week >= TL_MAX - 0.01;
-  const boltLive = cfgBolt ? cfgBolt.live : week >= BOLT_LIVE;
+  const tradLive = week >= TL_MAX - 0.01;
+  const boltLive = week >= BOLT_LIVE;
   const boltWeeks = Math.floor(week - BOLT_LIVE);
-  const tradStatus = cfgTrad ? cfgTrad.text : week <= 0 ? "Not started" : tradLive ? "Live in production" : tlPhaseName(tlTrad, week);
-  const boltStatus = cfgBolt ? cfgBolt.text : week <= 0 ? "Not started" : !boltLive ? tlPhaseName(tlBolt, week) : boltWeeks < 1 ? "Live in production" : `Live · ${boltWeeks} week${boltWeeks === 1 ? "" : "s"} in production`;
-  const H = cfg?.laneH ?? (big ? 30 : 24);
-  const pct = (w: number) => `${(w / MAX) * 100}%`;
+  const tradStatus = week <= 0 ? "Not started" : tradLive ? "Live in production" : tlPhaseName(tlTrad, week);
+  const boltStatus = week <= 0 ? "Not started" : !boltLive ? tlPhaseName(tlBolt, week) : boltWeeks < 1 ? "Live in production" : `Live · ${boltWeeks} week${boltWeeks === 1 ? "" : "s"} in production`;
+  const H = big ? 30 : 24;
+  const pct = (w: number) => `${(w / TL_MAX) * 100}%`;
 
-  const lane = (phases: TlPhase[], color: string, status: string, live: boolean, marker?: number, markerLabel?: string, lead = 0) => {
-    const narrow = lead ? phases.filter((p) => ((p.to - p.from) / MAX) * 100 <= 9) : [];
-    return (
-    <div style={{ height: H + STAT + lead, paddingTop: lead, boxSizing: "border-box" }}>
+  const lane = (phases: TlPhase[], color: string, status: string, live: boolean) => (
+    <div style={{ height: H + 32 }}>
       <div style={{ position: "relative", height: H }}>
-        {narrow.map((p, k) => {
-          const up = 6 + 23 * (narrow.length - k);
-          return (
-            <span key={p.name} data-eot-leader style={{ position: "absolute", left: pct((p.from + p.to) / 2), top: -up, height: up, borderLeft: "1px solid rgba(208,218,230,0.75)", paddingLeft: 7, boxSizing: "border-box", fontSize: fz ? fz.leader : 13, fontWeight: 600, lineHeight: "22px", color: "#D0DAE6", whiteSpace: "nowrap" }}>{p.name}</span>
-          );
-        })}
         {phases.map((p, i) => {
           const fill = Math.max(0, Math.min(1, (week - p.from) / (p.to - p.from)));
-          const widthPct = ((p.to - p.from) / MAX) * 100;
-          const prod = p.name === hatch;
+          const widthPct = ((p.to - p.from) / TL_MAX) * 100;
+          const prod = p.name === "In production";
           return (
             <div key={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "rgba(184,200,218,0.07)", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
               <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: prod ? `repeating-linear-gradient(135deg, ${color}66 0 8px, ${color}33 8px 16px)` : color, opacity: prod ? 1 : i % 2 ? 0.72 : 0.95 }} />
-              {widthPct > 9 && (fz
-                ? <span style={{ position: "relative", display: "flex", alignItems: "center", height: "100%", boxSizing: "border-box", padding: "0 14px", lineHeight: 1.12, fontSize: fz.lane, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", overflow: "hidden" }}>{p.name}</span>
-                : <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: big ? 14 : 12.5, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>)}
+              {widthPct > 9 && <span style={{ position: "relative", display: "block", padding: "0 8px", lineHeight: `${H - 2}px`, fontSize: big ? 14 : 12.5, fontWeight: 600, color: prod ? "#E2EAF2" : fill > 0.45 ? "#0B1A33" : "#B8C8DA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>}
             </div>
           );
         })}
-        {marker !== undefined && <span data-eot-marker style={{ position: "absolute", top: -5, bottom: markerLabel ? -(STAT - 4) : -5, left: pct(marker), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF" }} />}
-        {marker !== undefined && markerLabel && <span data-eot-marker-label style={{ position: "absolute", top: H + 8, right: `calc(100% - ${pct(marker)})`, paddingRight: 9, fontSize: fz ? fz.status : 16, fontWeight: 700, lineHeight: "25px", color: "#FFFFFF", whiteSpace: "nowrap" }}>{markerLabel}</span>}
       </div>
-      <p style={{ margin: fz ? "8px 0 0" : "7px 0 0", fontSize: fz ? fz.status : big ? 16 : 14.5, fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
+      <p style={{ margin: "7px 0 0", fontSize: big ? 16 : 14.5, fontWeight: live ? 700 : 500, color: live ? color : "#D0DAE6", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{status}</p>
     </div>
-    );
-  };
+  );
 
   return (
-    <div ref={ref} style={{ marginBottom: cfg ? 0 : 24 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: cfg ? 22 : 16 }}>
+    <div ref={ref} style={{ marginBottom: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 14, flexWrap: "wrap" }}>
-          <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: fz ? fz.week : big ? 34 : 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: fz ? 224 : big ? 170 : 128, lineHeight: fz ? 1.1 : undefined }}>{"Week " + wk}</span>
-          <span style={{ fontSize: fz ? fz.hint : big ? 17 : 15, color: "#B8C8DA" }}>Drag the timeline to compare</span>
+          <span aria-hidden="true" style={{ fontFamily: MONO, fontSize: big ? 34 : 26, fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: big ? 170 : 128 }}>{"Week " + wk}</span>
+          <span style={{ fontSize: big ? 17 : 15, color: "#B8C8DA" }}>Drag the timeline to compare</span>
         </div>
-        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: fz ? fz.play : 14, fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <button type="button" data-demo-control onClick={replay} style={{ background: "transparent", border: "1px solid rgba(184,200,218,0.35)", borderRadius: 8, cursor: "pointer", color: "#D0DAE6", fontSize: 14, fontWeight: 600, fontFamily: "inherit", padding: "6px 12px", display: "inline-flex", alignItems: "center", gap: 6 }}>
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z" fill="currentColor" /></svg>
           Play
         </button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(88px, 140px) minmax(0, 1fr)", gap: "0 16px" }}>
         <div aria-hidden="true">
-          {([["Traditional", "#FFFFFF", 0], ["With Bolt", BOLT_COLOR, LEAD]] as const).map(([label, color, lead]) => (
-            <div key={label} style={{ height: H + STAT + lead, paddingTop: lead, boxSizing: "border-box", lineHeight: `${H}px`, fontSize: fz ? fz.row : big ? 19 : 17, fontWeight: 600, color }}>{label}</div>
+          {([["Traditional", "#FFFFFF"], ["With Bolt", BOLT_COLOR]] as const).map(([label, color]) => (
+            <div key={label} style={{ height: H + 32, lineHeight: `${H}px`, fontSize: big ? 19 : 17, fontWeight: 600, color }}>{label}</div>
           ))}
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ position: "relative", borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
             <div aria-hidden="true">
-              {lane(trad, "#B8C8DA", tradStatus, tradLive, cfg?.tradMarker, cfg?.tradMarkerLabel)}
-              {lane(bolt, BOLT_COLOR, boltStatus, boltLive, undefined, undefined, LEAD)}
+              {lane(tlTrad, "#B8C8DA", tradStatus, tradLive)}
+              {lane(tlBolt, BOLT_COLOR, boltStatus, boltLive)}
             </div>
-            <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + STAT + LEAD + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
+            <div aria-hidden="true" style={{ position: "absolute", top: -8, height: 2 * H + 32 + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none" }}>
               <span style={{ position: "absolute", top: -10, left: -9, width: 20, height: 20, boxSizing: "border-box", borderRadius: "50%", background: BOLT_COLOR, border: "3px solid #FFFFFF", boxShadow: `0 0 16px ${BOLT_COLOR}` }} />
             </div>
             <input
-              type="range" className="bolt-range" min={0} max={MAX} step={0.5}
+              type="range" className="bolt-range" min={0} max={TL_MAX} step={0.5}
               value={Math.round(week * 2) / 2}
               onChange={(ev) => { setManual(true); setWeek(Number(ev.target.value)); }}
               onFocus={(ev) => setFocused(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setFocused(false)}
               aria-label="Weeks since kickoff"
-              aria-valuetext={`Week ${wk}. Traditional: ${cfgTrad?.aria ?? tradStatus}. With Bolt: ${cfgBolt?.aria ?? boltStatus}.`}
+              aria-valuetext={`Week ${wk}. Traditional: ${tradStatus}. With Bolt: ${boltStatus}.`}
               style={{ position: "absolute", left: 0, right: 0, top: -14, width: "100%", height: `calc(100% + 14px)`, margin: 0, opacity: 0, cursor: "ew-resize" }}
             />
           </div>
-          <div aria-hidden="true" style={{ position: "relative", height: cfg ? 26 : 18, marginTop: 2 }}>
-            {(cfg ? cfg.ticks : [0, 4, 8, 12, 16, 20, 26]).map((w) => (
-              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: fz ? fz.tick : 12, color: cfg ? "#B8C8DA" : "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === MAX ? MAX + " wk" : "" + w}</span>
+          <div aria-hidden="true" style={{ position: "relative", height: 18, marginTop: 2 }}>
+            {[0, 4, 8, 12, 16, 20, 26].map((w) => (
+              <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === TL_MAX ? "translateX(-100%)" : "translateX(-50%)", fontSize: 12, color: "#7F93AE", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === TL_MAX ? "26 wk" : "" + w}</span>
             ))}
           </div>
         </div>
       </div>
-      {cfg ? (
-        <p style={{ margin: "8px 0 0", textAlign: "right", fontSize: cfg.fonts.caption, color: "#B8C8DA" }}>{cfg.caption}</p>
-      ) : (
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
         <p className="bolt-anim" style={{ margin: 0, fontSize: big ? 18 : 16, fontWeight: 700, color: BOLT_COLOR, opacity: tradLive ? 1 : 0, transition: "opacity 0.5s ease" }}>{"Same 26 weeks: the Bolt app has been live for about 22 of them."}</p>
         <p style={{ margin: 0, fontSize: 13, color: "#7F93AE" }}>{"Illustrative: midpoints of the stage timings below"}</p>
       </div>
-      )}
     </div>
   );
 }
@@ -1658,20 +1601,6 @@ const eotOutcomes: { head: string; sub: string }[] = [
   { head: "No incremental capital", sub: "Built within this year's existing budget" },
 ];
 
-// Scene 2: outcome tiles under the timeline
-function EotOutcomes() {
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
-      {eotOutcomes.map((o) => (
-        <div key={o.head} data-eot-outcome style={{ ...EOT_SURFACE, borderTop: `3px solid ${BOLT_COLOR}`, padding: "20px 24px" }}>
-          <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{o.head}</p>
-          <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: "28px", color: "#D0DAE6", textWrap: "balance" }}>{o.sub}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // Scene 3: Nova bid comparison. Illustrative figures; totals, advantage and percentage are derived from the rows.
 const NOVA_SPEND = 48000000;
 const novaBidRows: { category: string; competitor: number; mckesson: number }[] = [
@@ -1970,6 +1899,7 @@ function EotValue() {
 const EOT_CSS = `
 @keyframes eotIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes eotPulseUp { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(var(--eot-rise)); } }
+@keyframes eotHalo { from { opacity: 0.45; } to { opacity: 0; } }
 @keyframes eotFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
@@ -2318,6 +2248,179 @@ function EotWhat() {
   );
 }
 
+// Scene 2 data: one 30-week axis, traditional path above, Bolt path below
+const EOT_WEEKS = 30;
+const EOT_PROTO = 3;
+const EOT_DEV = 28;
+const EOT_HATCH = "Engineering takes it to production";
+const eotTlTrad: TlPhase[] = [
+  { name: "Business case and capital request", from: 0, to: 6 },
+  { name: "Approval", from: 6, to: 19 },
+  { name: "Scrum team stood up", from: 19, to: EOT_DEV },
+];
+const eotTlBolt: TlPhase[] = [
+  { name: "Define the problem", from: 0, to: 1 },
+  { name: "Build the prototype", from: 1, to: EOT_PROTO },
+  { name: EOT_HATCH, from: EOT_PROTO, to: EOT_WEEKS },
+];
+// cubic-bezier(x1, y1, x2, y2) as a function of progress, for the JS-driven sweep
+const eotBezier = (x1: number, y1: number, x2: number, y2: number) => (x: number) => {
+  const at = (a: number, b: number, t: number) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  let lo = 0, hi = 1, t = x;
+  for (let i = 0; i < 30; i++) { const v = at(x1, x2, t); if (Math.abs(v - x) < 1e-5) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+  return at(y1, y2, t);
+};
+const eotEaseOut = eotBezier(0, 0, 0.58, 1);
+const eotEaseInOut = eotBezier(0.4, 0, 0.2, 1);
+// Sweep: start at 400ms, 0 to 3 over 900ms, hold 850ms at the prototype, then 3 to 30 over 3000ms
+const EOT_SWEEP = { start: 400, toProto: 900, hold: 850, toEnd: 3000 };
+const eotSweepWeek = (t: number) => {
+  const a = EOT_SWEEP.start, b = a + EOT_SWEEP.toProto, c = b + EOT_SWEEP.hold, d = c + EOT_SWEEP.toEnd;
+  if (t <= a) return 0;
+  if (t < b) return EOT_PROTO * eotEaseOut((t - a) / EOT_SWEEP.toProto);
+  if (t < c) return EOT_PROTO;
+  if (t < d) return EOT_PROTO + (EOT_WEEKS - EOT_PROTO) * eotEaseInOut((t - c) / EOT_SWEEP.toEnd);
+  return EOT_WEEKS;
+};
+const EOT_SWEEP_END = EOT_SWEEP.start + EOT_SWEEP.toProto + EOT_SWEEP.hold + EOT_SWEEP.toEnd;
+
+// Scene 2: the two-lane timeline, then the outcome tiles and closing bar once the sweep ends or a drag starts
+function EotChanges() {
+  const reduced = useEotReduced();
+  const [week, setWeek] = useState(reduced ? EOT_WEEKS : 0);
+  const [manual, setManual] = useState(false);
+  const [run, setRun] = useState(0);
+  const [held, setHeld] = useState(false);
+  // 0: timeline only. 1: tiles. 2: tiles and closing bar. Stays up on replay.
+  const [reveal, setReveal] = useState(reduced ? 2 : 0);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (reduced) { setWeek(EOT_WEEKS); setReveal(2); return; }
+    if (manual) return;
+    let raf = 0, timer = 0;
+    const start = performance.now();
+    setHeld(false);
+    const tick = (now: number) => {
+      const t = now - start;
+      setWeek(eotSweepWeek(t));
+      if (t >= EOT_SWEEP.start + EOT_SWEEP.toProto) setHeld(true);
+      if (t < EOT_SWEEP_END) raf = requestAnimationFrame(tick);
+      else { setReveal((r) => Math.max(r, 1)); timer = window.setTimeout(() => setReveal(2), 280); }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer); };
+  }, [run, manual, reduced]);
+  const replay = () => { setManual(false); setWeek(0); setRun((r) => r + 1); };
+  const drag = (v: number) => { setManual(true); setWeek(v); setReveal(2); };
+
+  // Manual input shows the actual whole or half week; the sweep shows completed whole weeks. Visual and spoken readouts share it.
+  const shownWeek = manual ? Math.round(week * 2) / 2 : Math.floor(week + 1e-6);
+  const proto = week >= EOT_PROTO - 1e-6;
+  const dev = week >= EOT_DEV - 1e-6;
+  const tradText = week <= 0 ? "Not started" : dev ? "" : tlPhaseName(eotTlTrad, week);
+  const boltText = week <= 0 ? "Not started" : proto ? "" : tlPhaseName(eotTlBolt, week);
+  const boltResult = "Working prototype · week " + EOT_PROTO;
+  const pct = (w: number) => `${(w / EOT_WEEKS) * 100}%`;
+  // Vertical layout of the track, in px from its top
+  const Y = { trad: 32, lane: 56, under: 40, lead: 44 };
+  const tradBot = Y.trad + Y.lane, boltTop = tradBot + Y.under + Y.lead, boltBot = boltTop + Y.lane, trackH = boltBot + Y.under;
+
+  const lane = (phases: TlPhase[], color: string, top: number) => (
+    <div style={{ position: "absolute", left: 0, right: 0, top, height: Y.lane, zIndex: 1 }}>
+      {phases.map((p, i) => {
+        const fill = Math.max(0, Math.min(1, (week - p.from) / (p.to - p.from)));
+        const widthPct = ((p.to - p.from) / EOT_WEEKS) * 100;
+        const hatch = p.name === EOT_HATCH;
+        const label: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "0 14px", fontSize: 18, lineHeight: "21px", fontWeight: 600 };
+        return (
+          <div key={p.name} data-eot-seg={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "#14284B", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
+            <div data-eot-fill style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: hatch ? "repeating-linear-gradient(135deg, #2DD4BF33 0 8px, #2DD4BF14 8px 16px)" : color, opacity: hatch ? 1 : i % 2 ? 0.72 : 0.95 }} />
+            {widthPct > 9 && <span data-eot-lane-label="base" style={{ ...label, color: hatch ? "#E2EAF2" : "#B8C8DA" }}>{p.name}</span>}
+            {widthPct > 9 && !hatch && <span aria-hidden="true" data-eot-lane-label="over" style={{ ...label, color: "#0B1A33", clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` }}>{p.name}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+  const narrow = eotTlBolt.filter((p) => ((p.to - p.from) / EOT_WEEKS) * 100 <= 9);
+
+  return (
+    <div data-eot-reveal={reveal} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ marginTop: 24, flexShrink: 0 }}>
+        <div style={{ height: 44, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
+            <span aria-hidden="true" data-eot-week style={{ fontFamily: MONO, fontSize: 28, lineHeight: "34px", fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: 170 }}>{"Week " + shownWeek}</span>
+            <span data-demo-control style={{ fontSize: 18, lineHeight: "24px", color: "#B8C8DA" }}>Drag the timeline to compare</span>
+          </div>
+          <BoltButton data-demo-control onClick={replay} style={{ background: "transparent", padding: "8px 14px" }}>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z" fill="currentColor" /></svg>
+            <span>Play</span>
+          </BoltButton>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "132px minmax(0, 1fr)", columnGap: 16, marginTop: 16 }}>
+          <div aria-hidden="true" style={{ position: "relative", height: trackH }}>
+            {([["Traditional", "#FFFFFF", Y.trad], ["With Bolt", BOLT_COLOR, boltTop]] as const).map(([text, color, top]) => (
+              <div key={text} style={{ position: "absolute", left: 0, top, height: Y.lane, lineHeight: `${Y.lane}px`, fontSize: 20, fontWeight: 600, color, whiteSpace: "nowrap" }}>{text}</div>
+            ))}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div data-eot-track style={{ position: "relative", height: trackH, borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
+              <div aria-hidden="true">
+                {lane(eotTlTrad, "#B8C8DA", Y.trad)}
+                {lane(eotTlBolt, BOLT_COLOR, boltTop)}
+                <p data-eot-trad-status style={{ position: "absolute", left: 0, top: tradBot + 8, margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 500, color: "#D0DAE6", whiteSpace: "nowrap", zIndex: 1 }}>{tradText}</p>
+                <span data-eot-marker style={{ position: "absolute", top: Y.trad - 5, height: Y.lane + 5 + 36, left: pct(EOT_DEV), width: 2, marginLeft: -1, borderRadius: 1, background: "#FFFFFF", zIndex: 2 }} />
+                <span data-eot-marker-label style={{ position: "absolute", top: tradBot + 8, right: `calc(100% - ${pct(EOT_DEV)})`, paddingRight: 9, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>Development starts</span>
+                {narrow.map((p, k) => {
+                  const mid = boltTop - Y.lead + 11 + k * 22;
+                  return (
+                    <React.Fragment key={p.name}>
+                      <span style={{ position: "absolute", left: pct((p.from + p.to) / 2), top: mid, width: `calc(${pct(EOT_PROTO - (p.from + p.to) / 2)} - 9px)`, height: boltTop - mid, boxSizing: "border-box", borderLeft: "1px solid rgba(208,218,230,0.75)", borderTop: "1px solid rgba(208,218,230,0.75)" }} />
+                      <span data-eot-leader style={{ position: "absolute", left: `calc(${pct(EOT_PROTO)} + 9px)`, top: mid - 11, fontSize: 16, lineHeight: "22px", fontWeight: 600, color: "#D0DAE6", whiteSpace: "nowrap" }}>{p.name}</span>
+                    </React.Fragment>
+                  );
+                })}
+                <p data-eot-bolt-status style={{ position: "absolute", left: 0, top: boltBot + 6, margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 500, color: "#D0DAE6", whiteSpace: "nowrap" }}>{boltText}</p>
+                <span data-eot-tick style={{ position: "absolute", top: boltTop - 4, height: Y.lane + 4 + 28, left: pct(EOT_PROTO), width: 2, marginLeft: -1, borderRadius: 1, background: BOLT_COLOR, zIndex: 2 }} />
+                {held && !reduced && <span key={run} className="bolt-anim" data-eot-halo style={{ position: "absolute", top: boltTop - 4, height: Y.lane + 4 + 28, left: pct(EOT_PROTO), width: 2, marginLeft: -1, borderRadius: 1, boxShadow: `0 0 16px 5px ${BOLT_COLOR}`, animation: "eotHalo 380ms ease-out both", zIndex: 2 }} />}
+                {proto && <p data-eot-result style={{ position: "absolute", left: `calc(${pct(EOT_PROTO)} + 9px)`, top: boltBot + 4, margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: BOLT_COLOR, whiteSpace: "nowrap" }}>{boltResult}</p>}
+              </div>
+              <div aria-hidden="true" data-eot-playhead style={{ position: "absolute", top: Y.trad - 8, height: boltBot - Y.trad + 16, left: pct(week), width: 2, marginLeft: -1, background: "#FFFFFF", boxShadow: "0 0 10px rgba(255,255,255,0.55)", pointerEvents: "none", zIndex: 3 }}>
+                <span style={{ position: "absolute", top: -10, left: -9, width: 20, height: 20, boxSizing: "border-box", borderRadius: "50%", background: BOLT_COLOR, border: "3px solid #FFFFFF", boxShadow: `0 0 16px ${BOLT_COLOR}` }} />
+              </div>
+              <input
+                type="range" className="bolt-range" min={0} max={EOT_WEEKS} step={0.5}
+                value={Math.round(week * 2) / 2}
+                onChange={(ev) => drag(Number(ev.target.value))}
+                onFocus={(ev) => setFocused(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setFocused(false)}
+                onPointerUp={(ev) => { ev.currentTarget.blur(); (ev.currentTarget.closest('[role="dialog"]') as HTMLElement | null)?.focus(); }}
+                aria-label="Weeks since kickoff"
+                aria-valuetext={`Week ${shownWeek}. Traditional: ${dev ? "Six to seven months in, development starts" : tradText}. With Bolt: ${proto ? boltResult : boltText}.`}
+                style={{ position: "absolute", left: 0, right: 0, top: Y.trad - 14, width: "100%", height: boltBot - Y.trad + 14, margin: 0, opacity: 0, cursor: "ew-resize", zIndex: 4 }}
+              />
+            </div>
+            <div aria-hidden="true" style={{ position: "relative", height: 24, marginTop: 2 }}>
+              {[0, 6, 12, 18, 24, 30].map((w) => (
+                <span key={w} style={{ position: "absolute", left: pct(w), transform: w === 0 ? "none" : w === EOT_WEEKS ? "translateX(-100%)" : "translateX(-50%)", fontSize: 16, lineHeight: "24px", color: "#B8C8DA", fontFamily: MONO, whiteSpace: "nowrap" }}>{w === EOT_WEEKS ? w + " wk" : "" + w}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p style={{ margin: "6px 0 0", textAlign: "right", fontSize: 16, lineHeight: "24px", color: "#B8C8DA" }}>{"Illustrative: approval about three months; six to seven months before development starts."}</p>
+      </div>
+      <div className="bolt-anim" style={{ flex: 1, minHeight: 0, margin: "40px 0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, opacity: reveal >= 1 ? 1 : 0, transition: "opacity 240ms ease-out" }}>
+        {eotOutcomes.map((o) => (
+          <div key={o.head} data-eot-outcome style={{ ...EOT_SURFACE, borderTop: `3px solid ${BOLT_COLOR}`, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{o.head}</p>
+            <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: "28px", color: "#D0DAE6", textWrap: "balance" }}>{o.sub}</p>
+          </div>
+        ))}
+      </div>
+      <div className="bolt-anim" style={{ flexShrink: 0, opacity: reveal >= 2 ? 1 : 0, transition: "opacity 200ms ease-out" }}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
+    </div>
+  );
+}
+
 const eotSceneIds = ["e-title", "e-what", "e-changes", "e-solving", "e-value"] as const;
 type EotSceneId = (typeof eotSceneIds)[number];
 
@@ -2344,11 +2447,9 @@ function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onTog
     </div>
   );
   if (id === "e-changes") return (
-    <div style={{ ...col, justifyContent: "space-between" }}>
-      <EotHeading eyebrow={"02 · What it changes"} title="From months in a queue to a prototype in 2–4 weeks" />
-      <div className="bolt-anim" style={eotEnter(80)}><BoltTimeBar big cfg={EOT_TL} /></div>
-      <div className="bolt-anim" style={eotEnter(80)}><EotOutcomes /></div>
-      <div className="bolt-anim" style={eotEnter(80)}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
+    <div style={col}>
+      <EotHeading eyebrow={"02 \u00B7 What it changes"} title="From months in a queue to a prototype in 2–4 weeks" />
+      <div className="bolt-anim" style={{ ...eotEnter(80), ...col }}><EotChanges /></div>
     </div>
   );
   if (id === "e-solving") return (
