@@ -644,7 +644,7 @@ function BoltKpis({ big = false }: { big?: boolean }) {
   const [ref, inView] = useInViewOnce<HTMLDivElement>(0.2);
   const p = useCountUp(inView, 1500);
   const kpis = [
-    { shown: `${Math.round(2 * p)}–${Math.round(4 * p)} weeks`, final: "2–4 weeks", label: "Idea to production", sub: `vs. ~6 months; up to ${Math.round(12 * p)}× faster`, subFinal: "vs. ~6 months; up to 12× faster", fade: false },
+    { shown: `${Math.round(2 * p)}–${Math.round(4 * p)} weeks`, final: "2–4 weeks", label: "Idea to production", sub: "vs. ~6 months", subFinal: "vs. ~6 months", fade: false },
     { shown: `${Math.round(p)} handoff`, final: "1 handoff", label: "Builder to code review", sub: "vs. 4+ matrix teams", subFinal: "vs. 4+ matrix teams", fade: false },
     { shown: `${Math.round(9 * p)} apps`, final: "9 apps", label: "In under 6 months", sub: "Built on Bolt since April 2026", subFinal: "Built on Bolt since April 2026", fade: false },
   ];
