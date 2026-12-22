@@ -2459,6 +2459,8 @@ function EotValue() {
   const panel: React.CSSProperties = { ...EOT_SURFACE, padding: "20px 24px", minWidth: 0, minHeight: 0 };
   const lower: React.CSSProperties = { ...panel, position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" };
   const mid: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" };
+  // Teams and scale panels: the heading stays 20px above its content and the pair is centred in the panel
+  const grouped: React.CSSProperties = { ...lower, justifyContent: "center", gap: 20 };
   const head = (children: React.ReactNode) => <p style={{ margin: 0, fontSize: 24, fontWeight: 700, lineHeight: "30px", color: "#FFFFFF" }}>{children}</p>;
   const chipRows = [eotTeams.slice(0, 3), eotTeams.slice(3, 5), eotTeams.slice(5)];
   return (
@@ -2499,9 +2501,9 @@ function EotValue() {
           </div>
           <p style={{ margin: 0, fontSize: 16, lineHeight: "22px", color: "#B8C8DA" }}>{"Source: Strategy."}</p>
         </div>
-        <div style={lower}>
+        <div data-eot-group style={grouped}>
           {head(<>{"7 teams already building, targeting "}<span style={{ whiteSpace: "nowrap" }}>20 live apps</span>{" by end of FY27"}</>)}
-          <div style={mid}>
+          <div>
             <div data-eot-chips className="bolt-anim" style={{ display: "grid", gap: 12, opacity: grown ? 1 : 0, transform: grown ? "none" : "translateY(6px)", transition: tr(220) }}>
               {chipRows.map((r, i) => (
                 <div key={i} data-eot-chiprow style={{ display: "flex", gap: 12 }}>
@@ -2511,9 +2513,9 @@ function EotValue() {
             </div>
           </div>
         </div>
-        <div style={lower}>
+        <div data-eot-group style={grouped}>
           {head("What it takes to scale")}
-          <div style={mid}><ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 18 }}>
+          <div><ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 18 }}>
             {eotScaleNeeds.map((t) => (
               <li key={t} data-eot-need style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 20, lineHeight: "28px", color: "#D0DAE6" }}>
                 <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, marginTop: 10, borderRadius: "50%", background: BOLT_COLOR }} />
