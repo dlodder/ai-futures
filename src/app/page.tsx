@@ -2077,7 +2077,17 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   ];
   // EOT AIM 28: title plus four scenes for the Exec Team update, each scaled to fit the stage by EotFitCanvas. Wide scenes use the full canvas.
   const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
-    ...pick(boltScenes, ["title"], "e-"),
+    // Same as the Bolt Build title scene except the sub line (no cloud vendor named for this audience)
+    { id: "e-title", render: () => (
+      <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 520px" }}>
+          {eyebrow("Bolt PaaS \u00B7 Application layer")}
+          <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: 80, lineHeight: 1.05, letterSpacing: -1.5, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
+          <p className="bolt-anim" style={{ ...rise(0.2), fontSize: 24, lineHeight: 1.5, color: "#D0DAE6", margin: "24px 0 0", maxWidth: 620 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+        </div>
+        <div className="bolt-anim" style={{ ...rise(0.3), flex: "0 1 460px" }}><BoltHeroStack autoExplode maxWidth={460} /></div>
+      </div>
+    ) },
     { id: "e-what", wide: true, render: () => (
       <div>
         {eyebrow("01 \u00B7 What is Bolt?")}
