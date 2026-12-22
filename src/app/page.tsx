@@ -1683,7 +1683,9 @@ type EotOpen = null | "nova" | "practice";
 // Text runs: plain strings, or a run that must not wrap (nb), a strong outcome phrase, or a highlighted outcome phrase (hl)
 type EotSeg = string | { t: string; k: "nb" | "strong" | "hl" };
 const EOT_PHRASES = true;
-const eotProofStats = [{ value: "9", label: "applications" }, { value: "< 6", label: "months, platform included" }, { value: "74", label: "features delivered" }];
+// from: where the count-up starts. The 6 starts at 1 so the strip never reads "< 0".
+const eotProofStats = [{ prefix: "", to: 9, from: 0, label: "applications" }, { prefix: "< ", to: 6, from: 1, label: "months, platform included" }, { prefix: "", to: 74, from: 0, label: "features delivered" }];
+const EOT_COUNT = { start: 160, ms: 900 };
 const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: EotSeg[]; why: EotSeg[] }[] = [
   { id: "nova", name: "Nova", tag: "Pricing · Pilot",
     what: ["Takes a prospect's pricing from their current distributor, compares it with McKesson pricing and builds the proposal."],
@@ -1780,6 +1782,21 @@ function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle
     const id = window.setTimeout(() => setSettled(true), 700);
     return () => window.clearTimeout(id);
   }, [reduced]);
+  // Stat strip count-up: one clock from scene entry, 0 to 1 over 900ms after 160ms. Final values at once under reduced motion and in print.
+  const [count, setCount] = useState(reduced || still ? 1 : 0);
+  useEffect(() => {
+    if (reduced || still) { setCount(1); return; }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.max(0, Math.min(1, (now - start - EOT_COUNT.start) / EOT_COUNT.ms));
+      setCount(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    setCount(0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced, still]);
   const seg = (s: EotSeg, i: number) => {
     if (typeof s === "string") return <React.Fragment key={i}>{s}</React.Fragment>;
     if (s.k === "nb" || !EOT_PHRASES) return <span key={i} style={{ whiteSpace: s.k === "nb" ? "nowrap" : undefined }}>{s.t}</span>;
@@ -1796,7 +1813,15 @@ function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle
       <div className="bolt-anim" style={{ ...EOT_SURFACE, height: 76, flexShrink: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", animation: "eotFade 200ms ease-out 160ms both" }}>
         {eotProofStats.map((st, i) => (
           <div key={st.label} data-eot-stat style={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 14, padding: "8px 20px", borderLeft: i ? "1px solid #B8C8DA33" : "none" }}>
-            <span style={{ fontSize: 52, lineHeight: "57px", fontWeight: 700, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.value}</span>
+            <span style={{ fontSize: 52, lineHeight: "57px", fontWeight: 700, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+              <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>{st.prefix + st.to}</span>
+              <span aria-hidden="true">{st.prefix}</span>
+              {/* fixed-width slot sized by the final value, so the label never moves while the number counts */}
+              <span aria-hidden="true" style={{ position: "relative", display: "inline-block" }}>
+                <span style={{ visibility: "hidden" }}>{st.to}</span>
+                <span data-eot-count style={{ position: "absolute", right: 0, top: 0 }}>{Math.round(st.from + (st.to - st.from) * eotEaseOut(count))}</span>
+              </span>
+            </span>
             <span style={{ fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap" }}>{st.label}</span>
           </div>
         ))}
@@ -4909,14 +4934,19 @@ function PiqAskDemo() {
   );
 }
 
+// EOT open card: the dashboard is drawn this much larger so its first scroll stop fills the 594px frame
+const EOT_PRACTICE_ZOOM = 1.3;
 function PracticeDashboard({ eot }: { eot?: "closed" | "open" } = {}) {
   const [activeSection, setActiveSection] = useState(0);
   const sec = skynetSections[activeSection];
-  // EOT deck variant (light): the same screen with a 16px type floor, a restrained palette (no product hues) and generic drug names.
+  // EOT deck variant (light): the same screen with a 16px type floor, generic drug names and the app's own category colours,
+  // darkened so each reads at 4.5:1 or better on its background. The open view is zoomed so its first stop fills the frame.
   // "closed" draws the top of the screen for the card preview; "open" adds the charts as a second scroll stop.
   if (eot) {
     const closed = eot === "closed";
     const INK = "#0B1A33", BLUE = "#005A8C", SUB = "#475569", LINE = "1px solid #E2E8F0";
+    const KPI_HUES = ["#047857", "#B45309", "#1D4ED8", "#6D28D9"]; // revenue growth, GPO benefits, on-time deliveries, site visits
+    const IV = "#1D4ED8", MID = "#047857", UP = "#047857", DOWN = "#B91C1C", GPO = "#B45309";
     const n = skynetSections.length;
     const tabKey = (ev: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
       const j = ev.key === "ArrowRight" ? (i + 1) % n : ev.key === "ArrowLeft" ? (i - 1 + n) % n : ev.key === "Home" ? 0 : ev.key === "End" ? n - 1 : -1;
@@ -4935,10 +4965,10 @@ function PracticeDashboard({ eot }: { eot?: "closed" | "open" } = {}) {
           <div style={{ fontSize: 16, lineHeight: "21px", color: SUB, marginTop: 3 }}>{"Q1 2026 · Powered by your McKesson partnership"}</div>
         </div>
         <div data-eot-cut style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
-          {skynetKPIs.map((kpi) => (
+          {skynetKPIs.map((kpi, i) => (
             <div key={kpi.label} style={{ background: "#FFFFFF", border: LINE, borderTop: "none", padding: closed ? "12px 12px" : "22px 24px" }}>
               <div style={{ fontSize: 16, lineHeight: "21px", fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: SUB, minHeight: closed ? 42 : 21, marginBottom: closed ? 4 : 10 }}>{kpi.label}</div>
-              <div style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: INK }}>{kpi.value}</div>
+              <div data-eot-hue style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: KPI_HUES[i] ?? INK }}>{kpi.value}</div>
               <div style={{ fontSize: 16, lineHeight: "21px", color: SUB, marginTop: closed ? 2 : 6, whiteSpace: closed ? "nowrap" : undefined, letterSpacing: closed ? -0.2 : undefined }}>{kpi.sub}</div>
             </div>
           ))}
@@ -4960,11 +4990,11 @@ function PracticeDashboard({ eot }: { eot?: "closed" | "open" } = {}) {
       </div>
     );
     if (closed) return <div data-practice-eot="closed" style={{ background: "#F8FAFC", color: INK, padding: "12px 12px 0" }}>{overview}{summary}</div>;
-    const stop: React.CSSProperties = { minHeight: "var(--eot-stop-h, auto)", boxSizing: "border-box", padding: 12, display: "flex", flexDirection: "column", justifyContent: "center", scrollSnapAlign: "start" };
+    const stop: React.CSSProperties = { minHeight: `calc(var(--eot-stop-h, 0px) / ${EOT_PRACTICE_ZOOM})`, boxSizing: "border-box", padding: 8, display: "flex", flexDirection: "column", justifyContent: "center", scrollSnapAlign: "start" };
     const card: React.CSSProperties = { background: "#FFFFFF", border: LINE, borderRadius: 12, padding: "20px 24px", minWidth: 0 };
     const row: React.CSSProperties = { fontSize: 16, lineHeight: "21px" };
     return (
-      <div data-practice-eot="open" style={{ background: "#F8FAFC", color: INK }}>
+      <div data-practice-eot="open" style={{ background: "#F8FAFC", color: INK, zoom: EOT_PRACTICE_ZOOM }}>
         <section data-eot-stop="1" style={stop}>{overview}{summary}</section>
         <section data-eot-stop="2" style={stop}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
@@ -4975,19 +5005,19 @@ function PracticeDashboard({ eot }: { eot?: "closed" | "open" } = {}) {
                 {skynetTopDrugs.map((d, i) => { const max = 542800; const val = Number(d.spend.replace(/[$,]/g, "")); return (
                   <div key={d.name} data-eot-drug style={{ ...row, display: "grid", gridTemplateColumns: "128px minmax(0, 1fr) 96px 62px", gap: 8, alignItems: "center" }}>
                     <span style={{ color: INK, fontWeight: 600, whiteSpace: "nowrap" }}>{"Drug " + String.fromCharCode(65 + i)}</span>
-                    <span style={{ height: 8, borderRadius: 4, background: "#E2E8F0", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? BLUE : "#64748B" }} /></span>
+                    <span style={{ height: 8, borderRadius: 4, background: "#E2E8F0", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${(val / max) * 100}%`, background: d.type === "IV" ? IV : MID }} /></span>
                     <span style={{ fontFamily: MONO, color: INK, textAlign: "right" }}>{d.spend}</span>
-                    <span style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? BLUE : INK, textAlign: "right" }}>{d.change}</span>
+                    <span data-eot-hue style={{ fontFamily: MONO, fontWeight: 700, color: d.change.startsWith("+") ? UP : DOWN, textAlign: "right" }}>{d.change}</span>
                   </div>
                 ); })}
               </div>
-              <div style={{ ...row, display: "flex", gap: 16, marginTop: 14, color: SUB }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: BLUE, marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "#64748B", marginRight: 6 }} />{"MID"}</span></div>
+              <div style={{ ...row, display: "flex", gap: 16, marginTop: 14, color: SUB }}><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: IV, marginRight: 6 }} />{"IV"}</span><span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: MID, marginRight: 6 }} />{"MID"}</span></div>
             </div>
             <div style={card}>
               <div style={{ fontSize: 18, lineHeight: "24px", fontWeight: 700, color: INK }}>{"GPO savings overview"}</div>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "8px 0 16px" }}><span style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: BLUE }}>{"$5.8M+"}</span><span style={{ ...row, color: SUB }}>{"Rebates and discounts"}</span></div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "8px 0 16px" }}><span data-eot-hue style={{ fontFamily: MONO, fontSize: 32, lineHeight: "36px", fontWeight: 700, color: GPO }}>{"$5.8M+"}</span><span style={{ ...row, color: SUB }}>{"Rebates and discounts"}</span></div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                {skynetGPO.map((g) => (<div key={g.category} style={{ background: "#F1F5F9", border: LINE, borderRadius: 10, padding: "14px 16px" }}><div style={{ ...row, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: SUB, marginBottom: 6 }}>{g.category}</div><div style={{ fontFamily: MONO, fontSize: 20, lineHeight: "24px", fontWeight: 700, color: BLUE }}>{g.value}</div><div style={{ ...row, color: SUB, marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
+                {skynetGPO.map((g) => (<div key={g.category} style={{ background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 10, padding: "14px 16px" }}><div style={{ ...row, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", color: SUB, marginBottom: 6 }}>{g.category}</div><div data-eot-hue style={{ fontFamily: MONO, fontSize: 20, lineHeight: "24px", fontWeight: 700, color: GPO }}>{g.value}</div><div style={{ ...row, color: SUB, marginTop: 5 }}>{"Prior: " + g.prior}</div></div>))}
               </div>
             </div>
           </div>
