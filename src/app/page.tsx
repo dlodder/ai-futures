@@ -1675,7 +1675,7 @@ function NovaBidPanel({ compact = false }: { compact?: boolean }) {
 type EotOpen = null | "nova" | "practice";
 // Text runs: plain strings, or a run that must not wrap (nb), a strong outcome phrase, or a highlighted outcome phrase (hl)
 type EotSeg = string | { t: string; k: "nb" | "strong" | "hl" };
-const EOT_PHRASES = false;
+const EOT_PHRASES = true;
 const eotProofStats = [{ value: "9", label: "applications" }, { value: "< 6", label: "months, platform included" }, { value: "74", label: "features delivered" }];
 const eotProofCards: { id: "nova" | "practice"; name: string; tag: string; what: EotSeg[]; why: EotSeg[] }[] = [
   { id: "nova", name: "Nova", tag: "Pricing · Pilot",
@@ -2036,7 +2036,7 @@ function EotStack({ width = 460, assemble = false }: { width?: number; assemble?
 
 // Scene 1 schedule, in ms from scene entry. One clock drives the steps, request, log, app, chips, stamp and payoff bar,
 // so a replay or a step click cancels and restarts all of them together.
-const EOT_BUILD_GROW = 0;
+const EOT_BUILD_GROW = 550;
 const EOT_BUILD_T = (() => {
   const n = eotBuildContent.lines.length, chips = eotBuildContent.app.layers.length;
   const type0 = 600, typeEnd = type0 + eotBuildContent.prompt.length * 20;
@@ -2297,7 +2297,7 @@ function EotChanges() {
         const label: React.CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "0 14px", fontSize: 18, lineHeight: "21px", fontWeight: 600 };
         return (
           <div key={p.name} data-eot-seg={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "#14284B", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
-            <div data-eot-fill style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: hatch ? "repeating-linear-gradient(135deg, #2DD4BF33 0 8px, #2DD4BF14 8px 16px)" : color, opacity: hatch ? 1 : i % 2 ? 0.72 : 0.95 }} />
+            <div data-eot-fill style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: hatch ? "repeating-linear-gradient(135deg, #2DD4BF33 0 8px, #2DD4BF14 8px 16px)" : color, opacity: hatch ? 1 : i % 2 ? 0.72 : 0.95, filter: hatch && reveal >= 1 ? "saturate(0.55)" : undefined, transition: hatch && !reduced ? "filter 400ms ease-out" : undefined }} />
             {widthPct > 9 && <span data-eot-lane-label="base" style={{ ...label, color: hatch ? "#E2EAF2" : "#B8C8DA" }}>{p.name}</span>}
             {widthPct > 9 && !hatch && <span aria-hidden="true" data-eot-lane-label="over" style={{ ...label, color: "#0B1A33", clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` }}>{p.name}</span>}
           </div>
@@ -2305,6 +2305,9 @@ function EotChanges() {
       })}
     </div>
   );
+  // Signature moment: a bracket from the prototype to the start of traditional development, once the sweep ends or a drag starts
+  const bracket = reveal >= 1;
+  const guide: React.CSSProperties = { position: "absolute", width: 1, marginLeft: -0.5, background: "#2DD4BF80", transformOrigin: "center bottom", transform: bracket ? "none" : "scaleY(0)", transition: reduced ? "none" : "transform 260ms ease-out", zIndex: 0 };
   const narrow = eotTlBolt.filter((p) => ((p.to - p.from) / EOT_WEEKS) * 100 <= 9);
 
   return (
@@ -2329,6 +2332,9 @@ function EotChanges() {
           <div style={{ minWidth: 0 }}>
             <div data-eot-track style={{ position: "relative", height: trackH, borderRadius: 6, outline: focused ? "3px solid #FFFFFF" : "none", outlineOffset: 8 }}>
               <div aria-hidden="true">
+                <span data-eot-guide className="bolt-anim" style={{ ...guide, left: pct(EOT_PROTO), top: 18, height: boltTop - 4 - 18 }} />
+                <span data-eot-guide className="bolt-anim" style={{ ...guide, left: pct(EOT_DEV), top: 18, height: Y.trad - 5 - 18 }} />
+                <span data-eot-bracket={bracket ? "on" : "off"} className="bolt-anim" style={{ position: "absolute", left: pct(EOT_PROTO), width: pct(EOT_DEV - EOT_PROTO), top: 8, height: 10, boxSizing: "border-box", borderTop: "2px solid #2DD4BFB3", borderLeft: "2px solid #2DD4BFB3", borderRight: "2px solid #2DD4BFB3", marginTop: 0, clipPath: bracket ? "inset(0 0 0 0)" : "inset(0 100% 0 0)", transition: reduced ? "none" : "clip-path 650ms cubic-bezier(.4,0,.2,1) 200ms", zIndex: 2 }} />
                 {lane(eotTlTrad, "#B8C8DA", Y.trad)}
                 {lane(eotTlBolt, BOLT_COLOR, boltTop)}
                 <p data-eot-trad-status style={{ position: "absolute", left: 0, top: tradBot + 8, margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 500, color: "#D0DAE6", whiteSpace: "nowrap", zIndex: 1 }}>{tradText}</p>
@@ -2385,7 +2391,7 @@ function EotChanges() {
 }
 
 // Scene 4 schedule in ms. With the illumination on (signature moment) the closing bar waits for it to settle.
-const EOT_VALUE_GLOW = false;
+const EOT_VALUE_GLOW = true;
 const EOT_VALUE_T = { bars: 320, barMs: 480, barStagger: 120, total: 960, totalMs: 600, peak: 1560, rest: 2000, bar: EOT_VALUE_GLOW ? 2200 : 1600, barFade: EOT_VALUE_GLOW ? 300 : 220 };
 const EOT_VALUE_END = EOT_VALUE_T.bar + EOT_VALUE_T.barFade;
 
@@ -2412,7 +2418,7 @@ function EotValue() {
   const k = Math.max(0, Math.min(1, (e - T.total) / T.totalMs));
   const count = Math.round(total * (1 - Math.pow(1 - k, 3)));
   // Illumination: rises with the count, peaks as it lands, settles to a resting level
-  const glow = !EOT_VALUE_GLOW ? 0 : e <= T.total ? 0 : e < T.peak ? (e - T.total) / (T.peak - T.total) : e < T.rest ? 1 - 0.45 * ((e - T.peak) / (T.rest - T.peak)) : 0.55;
+  const glow = !EOT_VALUE_GLOW ? 0 : e <= T.total ? 0 : e < T.peak ? (e - T.total) / (T.peak - T.total) : e < T.rest ? 1 - 0.3 * ((e - T.peak) / (T.rest - T.peak)) : 0.7;
   const tr = (ms: number, delay = 0) => (reduced ? "none" : `opacity ${ms}ms ease-out ${delay}ms, transform ${ms}ms ${EOT_EASE} ${delay}ms`);
   const panel: React.CSSProperties = { ...EOT_SURFACE, padding: "20px 24px", minWidth: 0, minHeight: 0 };
   const lower: React.CSSProperties = { ...panel, position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" };
@@ -2448,7 +2454,7 @@ function EotValue() {
                 </div>
               </div>
               <div style={{ position: "relative", paddingBottom: 34 }}>
-                {EOT_VALUE_GLOW && <span aria-hidden="true" data-eot-glow style={{ position: "absolute", left: "50%", top: "50%", width: 240, height: 170, margin: "-102px 0 0 -120px", background: "radial-gradient(ellipse at center, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0.05) 45%, transparent 75%)", opacity: glow / 0.55 * 0.55, transform: `scale(${1 + 0.5 * Math.max(0, glow - 0.55)})`, pointerEvents: "none" }} />}
+                {EOT_VALUE_GLOW && <span aria-hidden="true" data-eot-glow style={{ position: "absolute", left: "50%", top: "50%", width: 240, height: 170, margin: "-102px 0 0 -120px", background: "radial-gradient(ellipse at center, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0.05) 45%, transparent 75%)", opacity: glow, pointerEvents: "none" }} />}
                 <span style={srOnly}>{"$" + total + "M AIM28 total"}</span>
                 <p aria-hidden="true" data-eot-total className="bolt-anim" style={{ position: "relative", margin: 0, minWidth: 190, fontSize: 80, fontWeight: 700, letterSpacing: -2, lineHeight: "84px", color: EOT_ORANGE, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>{"$" + count + "M"}</p>
                 <p aria-hidden="true" className="bolt-anim" style={{ position: "relative", margin: "4px 0 0", fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#FFFFFF", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>AIM28 total</p>
@@ -2500,7 +2506,7 @@ function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onTog
           <h2 style={{ fontSize: 80, lineHeight: "84px", fontWeight: 700, letterSpacing: -1.5, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
           <p style={{ fontSize: 24, lineHeight: "36px", color: "#D0DAE6", margin: "24px 0 0", maxWidth: 590, textWrap: "balance" }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
         </div>
-        <div style={{ flex: "0 0 460px" }}><EotStack width={460} /></div>
+        <div style={{ flex: "0 0 460px" }}><EotStack width={460} assemble /></div>
       </div>
     </div>
   );
