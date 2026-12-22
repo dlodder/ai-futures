@@ -1943,7 +1943,7 @@ function EotFitCanvas({ children }: { children: React.ReactNode }) {
 
 // Title scene stack: the Bolt hero stack redrawn for this deck. Blue data slab and cells, teal build layer, larger labels,
 // a fixed glow and no recurring particles. Plain: the layers separate once, then hold. Assemble: they light and separate from the base up.
-function EotStack({ width = 460, assemble = false }: { width?: number; assemble?: boolean }) {
+function EotStack({ width = 760, assemble = false }: { width?: number; assemble?: boolean }) {
   const reduced = useEotReduced();
   // stage 0: compressed. 1: Bolt Data lit. 2: Bolt Build separated and lit. 3: Applications out and lit.
   const [stage, setStage] = useState(reduced ? 3 : 0);
@@ -1982,9 +1982,9 @@ function EotStack({ width = 460, assemble = false }: { width?: number; assemble?
   ];
   const move = `transform 480ms ${EOT_EASE}, opacity 480ms ${EOT_EASE}`;
   return (
-    <svg role="img" aria-label="Applications built with Bolt Build, which runs on Bolt Data" data-eot-stack={stage} viewBox="0 -20 370 290" style={{ width, height: "auto", display: "block", overflow: "visible" }}>
+    <svg role="img" aria-label="Applications built with Bolt Build, which runs on Bolt Data" data-eot-stack={stage} viewBox="22 2 326 266" style={{ width, height: "auto", display: "block", overflow: "visible" }}>
       <defs>
-        <radialGradient id="eotStackGlow" cx="35%" cy="55%" r="55%">
+        <radialGradient id="eotStackGlow" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor={TEAL} stopOpacity={0.28} />
           <stop offset="100%" stopColor={TEAL} stopOpacity={0} />
         </radialGradient>
@@ -2028,8 +2028,8 @@ function EotStack({ width = 460, assemble = false }: { width?: number; assemble?
             </g>
             <g className="bolt-anim" data-eot-layer-label={l.id} style={{ opacity: lit ? 1 : 0, transition: `opacity 300ms ease-out` }}>
               <line x1={cx + w + 4} y1={l.y + l.end} x2={212} y2={l.y + l.end} stroke={l.color} strokeOpacity={0.9} strokeDasharray="3 3" />
-              <text x={218} y={l.y + l.end - 3} fontSize={16} fontWeight={700} fill="#FFFFFF" fontFamily="DM Sans, sans-serif">{l.title}</text>
-              <text x={218} y={l.y + l.end + 16} fontSize={14} fill="#B8C8DA" fontFamily="DM Sans, sans-serif">{l.sub}</text>
+              <text x={218} y={l.y + l.end - 3} fontSize={12.9} fontWeight={700} fill="#FFFFFF" fontFamily="DM Sans, sans-serif">{l.title}</text>
+              <text x={218} y={l.y + l.end + 12} fontSize={10.3} fill="#B8C8DA" fontFamily="DM Sans, sans-serif">{l.sub}</text>
             </g>
           </g>
         );
@@ -2505,15 +2505,15 @@ type EotSceneId = (typeof eotSceneIds)[number];
 function EotScene({ id, open, onToggle, still = false }: { id: EotSceneId; open: EotOpen; onToggle: (id: "nova" | "practice") => void; still?: boolean }) {
   const col: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
   if (id === "e-title") return (
-    // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line. A quieter opener: 1144px centred composition.
+    // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line. The composition spans the full 1664px content width, and the 760px stack is the largest thing after the headline.
     <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div data-eot-opener style={{ width: 1144, display: "flex", gap: 48, alignItems: "center" }}>
+      <div data-eot-opener style={{ width: "100%", display: "flex", gap: 64, alignItems: "center" }}>
         <div className="bolt-anim" style={{ flex: "1 1 0", minWidth: 0, ...eotEnter(0) }}>
-          <p style={{ fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
-          <h2 style={{ fontSize: 80, lineHeight: "84px", fontWeight: 700, letterSpacing: -1.5, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
-          <p style={{ fontSize: 24, lineHeight: "36px", color: "#D0DAE6", margin: "24px 0 0", maxWidth: 590, textWrap: "balance" }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+          <p style={{ fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
+          <h2 style={{ fontSize: 104, lineHeight: "108px", fontWeight: 700, letterSpacing: -2, whiteSpace: "nowrap", color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
+          <p style={{ fontSize: 30, lineHeight: "42px", color: "#D0DAE6", margin: "30px 0 0", maxWidth: 720, textWrap: "balance" }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
         </div>
-        <div style={{ flex: "0 0 460px" }}><EotStack width={460} assemble /></div>
+        <div style={{ flex: "0 0 760px" }}><EotStack width={760} assemble /></div>
       </div>
     </div>
   );
