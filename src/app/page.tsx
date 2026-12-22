@@ -1274,11 +1274,11 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
   phaseCb.current = onPhase;
   useEffect(() => { if (phase) phaseCb.current?.(phase); }, [phase]);
   const fs = big ? 1.12 : 1;
-  const paneMin = content ? 500 : big ? 380 : 340;
+  const paneMin = content ? 512 : big ? 380 : 340;
 
   return (
-    <Card style={{ padding: big ? "26px 30px" : "clamp(16px, 2.5vw, 24px)" }}>
-      <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: 18 }}>
+    <Card style={{ padding: content ? "14px 24px" : big ? "26px 30px" : "clamp(16px, 2.5vw, 24px)" }}>
+      <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: content ? 10 : 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <h3 style={{ margin: 0, fontSize: 20 * fs, color: "#FFFFFF" }}>Build an app</h3>
           <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: 0.8, textTransform: "uppercase", color: "#93C5FD", border: "1px solid rgba(147,197,253,0.4)", borderRadius: 5, padding: "2px 8px" }}>{"Illustrative · sped up"}</span>
@@ -1343,16 +1343,16 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
                 const app = content.app;
                 const maxUnits = Math.max(...app.rows.map((r) => r.units));
                 const usdK = (n: number) => "$" + n + "K";
-                const th: React.CSSProperties = { padding: "5px 8px", fontSize: 12.5, fontWeight: 700, color: "#475569", textAlign: "right", borderBottom: "1px solid #CBD5E1" };
-                const td: React.CSSProperties = { padding: "5px 8px", fontSize: 13.5, textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: "1px solid #E2E8F0" };
+                const th: React.CSSProperties = { padding: "5px 8px", fontSize: 16, fontWeight: 700, color: "#475569", textAlign: "right", borderBottom: "1px solid #CBD5E1" };
+                const td: React.CSSProperties = { padding: "5px 8px", fontSize: 16, textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: "1px solid #E2E8F0" };
                 return (
                   <>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 16px", background: MCK_BLUE, color: "#FFFFFF" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 16px", background: MCK_BLUE, color: "#FFFFFF" }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15 * fs, fontWeight: 700 }}><BoltGlyphIcon kind="chart" size={18} color="#FFFFFF" />{app.title}</span>
-                      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 7px", whiteSpace: "nowrap" }}>{app.tag}</span>
+                      <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "1px 7px", whiteSpace: "nowrap" }}>{app.tag}</span>
                     </div>
-                    <div style={{ padding: "12px 16px 14px" }}>
-                      <div style={{ fontSize: 12.5, color: "#475569", marginBottom: 6 }}>{app.subLabel}</div>
+                    <div style={{ padding: "10px 16px 12px" }}>
+                      <div style={{ fontSize: 16, color: "#475569", marginBottom: 5 }}>{app.subLabel}</div>
                       <table data-fin-table style={{ width: "100%", borderCollapse: "collapse", background: "#FFFFFF", border: "1px solid #E2E8F0" }}>
                         <thead><tr>{app.columns.map((col, i) => <th key={col} scope="col" style={{ ...th, textAlign: i === 0 ? "left" : "right" }}>{col}</th>)}</tr></thead>
                         <tbody>
@@ -1366,22 +1366,22 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
                           ))}
                         </tbody>
                       </table>
-                      <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 12 }}>
+                      <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 10 }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", marginBottom: 6 }}>{app.chartCaption}</div>
-                          <div role="img" aria-label={app.chartCaption + ": " + app.rows.map((r) => r.drug + " " + r.units.toLocaleString("en-US")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 124 }}>
+                          <div style={{ fontSize: 16, fontWeight: 700, color: "#334155", marginBottom: 4 }}>{app.chartCaption}</div>
+                          <div role="img" aria-label={app.chartCaption + ": " + app.rows.map((r) => r.drug + " " + r.units.toLocaleString("en-US")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 136 }}>
                             {app.rows.map((r, i) => (
                               <div key={r.drug} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
-                                <span style={{ fontSize: 12, fontWeight: 600, color: "#334155", fontVariantNumeric: "tabular-nums" }}>{r.units.toLocaleString("en-US")}</span>
-                                <span data-fin-bar className="bolt-anim" style={{ display: "block", width: "100%", height: Math.round((r.units / maxUnits) * 84), borderRadius: "3px 3px 0 0", background: r.units === maxUnits ? MCK_BLUE : "#7FB2CF", transformOrigin: "center bottom", animation: `eotGrowY 0.7s cubic-bezier(.2,.7,.2,1) ${0.5 + i * 0.09}s both` }} />
-                                <span style={{ fontSize: 12, color: "#475569", marginTop: 3, whiteSpace: "nowrap" }}>{r.drug}</span>
+                                <span style={{ fontSize: 16, fontWeight: 600, color: "#334155", fontVariantNumeric: "tabular-nums" }}>{r.units.toLocaleString("en-US")}</span>
+                                <span data-fin-bar className="bolt-anim" style={{ display: "block", flexShrink: 0, width: "100%", height: Math.round((r.units / maxUnits) * 84), borderRadius: "3px 3px 0 0", background: r.units === maxUnits ? MCK_BLUE : "#7FB2CF", transformOrigin: "center bottom", animation: `eotGrowY 0.7s cubic-bezier(.2,.7,.2,1) ${0.5 + i * 0.09}s both` }} />
+                                <span style={{ fontSize: 16, color: "#475569", marginTop: 2, whiteSpace: "nowrap" }}>{r.drug}</span>
                               </div>
                             ))}
                           </div>
                         </div>
                         <ul aria-label="Built in" style={{ listStyle: "none", margin: 0, padding: 0, flex: "0 0 auto", display: "grid", gap: 6 }}>
                           {app.layers.map((ly, i) => (
-                            <li key={ly.label} data-fin-layer className="bolt-anim" style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 700, color: "#0F2A52", background: "#E6F0F5", border: "1px solid rgba(0,90,140,0.35)", borderRadius: 999, padding: "4px 11px 4px 8px", whiteSpace: "nowrap", animation: `boltIn 0.4s ease-out ${0.9 + i * 0.35}s both` }}>
+                            <li key={ly.label} data-fin-layer className="bolt-anim" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 700, color: "#0F2A52", background: "#E6F0F5", border: "1px solid rgba(0,90,140,0.35)", borderRadius: 999, padding: "2px 11px 2px 8px", whiteSpace: "nowrap", animation: `boltIn 0.4s ease-out ${0.9 + i * 0.35}s both` }}>
                               <BoltGlyphIcon kind={ly.icon} size={15} color={MCK_BLUE} />{ly.label}
                             </li>
                           ))}
@@ -1425,7 +1425,7 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 16, minHeight: 44 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: content ? 8 : 16, minHeight: content ? 32 : 44 }}>
         <p aria-live="polite" style={{ margin: 0, fontSize: 15 * fs, color: done ? BOLT_COLOR : "#D0DAE6", fontWeight: done ? 700 : 400 }}>
           {done ? (content ? content.doneCaption : "Built and in review. A plain-English request became a working app and a pull request.") : started ? "Claude Code is building from a plain-English request" : "One request in plain English. Claude Code does the build."}
         </p>
@@ -1702,10 +1702,10 @@ const eotSteps: { name: string; tag: string; text: string }[] = [
 ];
 
 // White payoff panel (orange rule) or navy closing panel used at the foot of the EOT scenes
-function EotBar({ text, tone = "navy", style }: { text: string; tone?: "white" | "navy"; style?: React.CSSProperties }) {
+function EotBar({ text, tone = "navy", size = 22, style }: { text: string; tone?: "white" | "navy"; size?: number; style?: React.CSSProperties }) {
   const white = tone === "white";
   return (
-    <p style={{ margin: 0, padding: "13px 24px", borderRadius: 10, fontSize: 22, fontWeight: 700, lineHeight: 1.35, color: white ? "#0B1A33" : "#FFFFFF", background: white ? "#FFFFFF" : "#0F2A52", border: white ? "none" : "1px solid rgba(184,200,218,0.3)", borderLeft: white ? `4px solid ${EOT_ORANGE}` : `4px solid ${BOLT_COLOR}`, ...style }}>{text}</p>
+    <p style={{ margin: 0, padding: "13px 24px", borderRadius: 10, fontSize: size, fontWeight: 700, lineHeight: 1.35, color: white ? "#0B1A33" : "#FFFFFF", background: white ? "#FFFFFF" : "#0F2A52", border: white ? "none" : "1px solid rgba(184,200,218,0.3)", borderLeft: white ? `4px solid ${EOT_ORANGE}` : `4px solid ${BOLT_COLOR}`, ...style }}>{text}</p>
   );
 }
 
@@ -1950,7 +1950,7 @@ function EotWhat() {
             const past = !allLit && n < phase;
             return (
               <button key={st.name} type="button" data-eot-key data-eot-step={lit ? "lit" : past ? "half" : "dim"} onClick={() => setReplay((r) => r + 1)} aria-label={`Step ${n}, ${st.name}. ${st.tag}. ${st.text} Select to replay the demo.`}
-                className="bolt-anim" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "inherit", textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "18px 24px", color: "#FFFFFF", border: `2px solid ${lit ? BOLT_COLOR : past ? "rgba(45,212,191,0.4)" : "rgba(184,200,218,0.22)"}`, background: lit ? "rgba(45,212,191,0.16)" : past ? "rgba(45,212,191,0.06)" : "rgba(16,34,66,0.45)", boxShadow: lit && !allLit ? "0 0 28px rgba(45,212,191,0.22)" : "none", opacity: lit ? 1 : past ? 0.8 : 0.55, transition: "opacity 0.4s ease, background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease" }}>
+                className="bolt-anim" style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", fontFamily: "inherit", textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "12px 22px", color: "#FFFFFF", border: `2px solid ${lit ? BOLT_COLOR : past ? "rgba(45,212,191,0.4)" : "rgba(184,200,218,0.22)"}`, background: lit ? "rgba(45,212,191,0.16)" : past ? "rgba(45,212,191,0.06)" : "rgba(16,34,66,0.45)", boxShadow: lit && !allLit ? "0 0 28px rgba(45,212,191,0.22)" : "none", opacity: lit ? 1 : past ? 0.8 : 0.55, transition: "opacity 0.4s ease, background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease" }}>
                 <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
                   <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.4 }}>{n + ". " + st.name}</span>
                   <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 600, letterSpacing: 0.8, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{st.tag}</span>
@@ -1962,7 +1962,6 @@ function EotWhat() {
         </div>
         <BoltLiveBuild autoStart big onPhase={setPhase} stamp="Engineer review" replayKey={replay} content={eotBuildContent} />
       </div>
-      <EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." style={{ marginTop: 10 }} />
     </div>
   );
 }
@@ -2185,11 +2184,11 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       </div>
     ) },
     { id: "e-what", wide: true, render: () => (
-      <div>
-        {eyebrow("01 \u00B7 What is Bolt?")}
-        {title("Bolt turns business ideas into governed software in weeks.", true)}
-        <p className="bolt-anim" style={{ ...rise(0.12), fontSize: 22, lineHeight: 1.45, color: "#D0DAE6", margin: "0 0 12px" }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div>{eyebrow("01 \u00B7 What is Bolt?")}{title("Bolt turns business ideas into governed software in weeks.", true)}</div>
+        <p className="bolt-anim" style={{ ...rise(0.12), fontSize: 22, lineHeight: 1.45, color: "#D0DAE6", margin: 0 }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
         <div className="bolt-anim" style={rise(0.2)}><EotWhat /></div>
+        <div className="bolt-anim" style={rise(0.3)}><EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." /></div>
       </div>
     ) },
     { id: "e-changes", wide: true, render: () => (
