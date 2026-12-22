@@ -1203,7 +1203,48 @@ const BUILD_DONE = buildLineAt(BUILD_LINES.length - 1) + 600;
 const BUILD_END = BUILD_DONE + 2000;
 const sampleDenials = [{ payer: "Payer A", n: 42 }, { payer: "Payer B", n: 31 }, { payer: "Payer C", n: 24 }, { payer: "Payer D", n: 18 }, { payer: "Other", n: 13 }];
 
-function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp, replayKey = 0 }: { autoStart?: boolean; big?: boolean; onShip?: () => void; onPhase?: (phase: 1 | 2 | 3) => void; stamp?: string; replayKey?: number }) {
+// Optional replacement content for BoltLiveBuild. With no content it runs the original payer-denials session unchanged.
+type BuildContent = {
+  windowTitle: string; prompt: string; lines: { kind: "info" | "add" | "ok"; text: string }[]; doneCaption: string;
+  app: { title: string; tag: string; subLabel: string; columns: string[]; rows: { drug: string; price: number; reimbursement: number; rebate: number; units: number }[]; chartCaption: string; layers: { label: string; icon: BoltGlyph }[] };
+};
+const MCK_BLUE = "#005A8C";
+// EOT scene 1: the practice financial performance app from the Bolt promo video's Scene 3 (illustrative figures, $K)
+const eotBuildContent: BuildContent = {
+  windowTitle: "claude \u00B7 practice-financials",
+  prompt: "Build an app that shows a practice's financial performance: drug pricing, reimbursement, rebates and utilization. Use the Bolt app template.",
+  lines: [
+    { kind: "info", text: "Reading the Bolt app template" },
+    { kind: "info", text: "Written specification: one row per drug, from Bolt Data" },
+    { kind: "add", text: "Drug pricing and utilization view" },
+    { kind: "add", text: "Revenue cycle reimbursement view" },
+    { kind: "add", text: "Manufacturer rebates view" },
+    { kind: "info", text: "Applying security, user access and audit trail" },
+    { kind: "ok", text: "Build passed \u00B7 14 tests passed" },
+    { kind: "ok", text: "Sent for engineer review" },
+  ],
+  doneCaption: "Built. Sent for engineer review.",
+  app: {
+    title: "Practice financial performance", tag: "Sample data", subLabel: "Sample practice \u00B7 year to date",
+    columns: ["Drug", "Price", "Reimbursement", "Rebate"],
+    rows: [
+      { drug: "Drug A", price: 480, reimbursement: 528, rebate: 72, units: 1200 },
+      { drug: "Drug B", price: 350, reimbursement: 385, rebate: 42, units: 950 },
+      { drug: "Drug C", price: 250, reimbursement: 275, rebate: 25, units: 1400 },
+      { drug: "Drug D", price: 200, reimbursement: 220, rebate: 10, units: 600 },
+    ],
+    chartCaption: "Utilization (units)",
+    layers: [{ label: "Security", icon: "shield" }, { label: "User access", icon: "person" }, { label: "Audit trail", icon: "list" }, { label: "McKesson design", icon: "layers" }],
+  },
+};
+
+function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp, replayKey = 0, content }: { autoStart?: boolean; big?: boolean; onShip?: () => void; onPhase?: (phase: 1 | 2 | 3) => void; stamp?: string; replayKey?: number; content?: BuildContent }) {
+  const prompt = content ? content.prompt : BUILD_PROMPT;
+  const lines = content ? content.lines : BUILD_LINES;
+  const typeEnd = prompt.length * CHAR_MS;
+  const lineAt = (i: number) => typeEnd + 450 + i * 430;
+  const doneAt = lineAt(lines.length - 1) + 600;
+  const endAt = doneAt + 2000;
   const [e, setE] = useState(0);
   const [run, setRun] = useState(0);
   useEffect(() => { if (replayKey) setRun((r) => r + 1); }, [replayKey]);
@@ -1214,26 +1255,26 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
   }, [autoStart]);
   useEffect(() => {
     if (!run) return;
-    if (prefersReducedMotion()) { setE(BUILD_END); return; }
+    if (prefersReducedMotion()) { setE(endAt); return; }
     setE(0);
     let raf = 0;
     const start = performance.now();
-    const tick = (now: number) => { const v = now - start; setE(v); if (v < BUILD_END) raf = requestAnimationFrame(tick); };
+    const tick = (now: number) => { const v = now - start; setE(v); if (v < endAt) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [run]);
   const started = run > 0;
-  const typing = started && e < TYPE_END;
-  const typed = BUILD_PROMPT.slice(0, Math.min(BUILD_PROMPT.length, Math.floor(e / CHAR_MS)));
-  const shown = started ? BUILD_LINES.filter((_, i) => e >= buildLineAt(i)) : [];
-  const done = started && e >= BUILD_DONE;
+  const typing = started && e < typeEnd;
+  const typed = prompt.slice(0, Math.min(prompt.length, Math.floor(e / CHAR_MS)));
+  const shown = started ? lines.filter((_, i) => e >= lineAt(i)) : [];
+  const done = started && e >= doneAt;
   // Phase for callers that mirror the demo: 1 describe (typing), 2 prototype (build lines), 3 build (pull request opened)
-  const phase: 0 | 1 | 2 | 3 = !started ? 0 : e < TYPE_END ? 1 : e < buildLineAt(BUILD_LINES.length - 1) ? 2 : 3;
+  const phase: 0 | 1 | 2 | 3 = !started ? 0 : e < typeEnd ? 1 : e < lineAt(lines.length - 1) ? 2 : 3;
   const phaseCb = useRef(onPhase);
   phaseCb.current = onPhase;
   useEffect(() => { if (phase) phaseCb.current?.(phase); }, [phase]);
   const fs = big ? 1.12 : 1;
-  const paneMin = big ? 380 : 340;
+  const paneMin = content ? 500 : big ? 380 : 340;
 
   return (
     <Card style={{ padding: big ? "26px 30px" : "clamp(16px, 2.5vw, 24px)" }}>
@@ -1251,7 +1292,7 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
         <div style={{ background: "#050D1C", border: "1px solid rgba(184,200,218,0.18)", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: paneMin }}>
           <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 7, padding: "10px 14px", borderBottom: "1px solid rgba(184,200,218,0.12)", background: "rgba(16,34,66,0.7)" }}>
             {["#F87171", "#FBBF24", "#34D399"].map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c, opacity: 0.8 }} />)}
-            <span style={{ marginLeft: 8, fontFamily: MONO, fontSize: 12.5, color: "#7F93AE" }}>{"claude · denials-tracker"}</span>
+            <span style={{ marginLeft: 8, fontFamily: MONO, fontSize: 12.5, color: "#7F93AE" }}>{content ? content.windowTitle : "claude · denials-tracker"}</span>
           </div>
           <div style={{ padding: "16px 18px", fontFamily: MONO, fontSize: 13.5 * fs, lineHeight: 1.7, color: "#D0DAE6", flex: 1 }}>
             {!started ? (
@@ -1275,7 +1316,7 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
                           <span className="bolt-anim" style={{ width: 8, height: 8, marginTop: 3, borderRadius: "50%", background: latest ? BOLT_COLOR : "#7F93AE", animation: latest ? "boltPulse 0.9s ease-in-out infinite" : undefined }} />
                         )}
                       </span>
-                      <span style={{ color: l.kind === "add" ? "#86EFAC" : l.kind === "ok" ? BOLT_COLOR : "#D0DAE6", fontWeight: l.kind === "ok" ? 700 : 400, wordBreak: "break-word" }}>{l.kind === "add" ? "Created " + l.text : l.text}</span>
+                      <span style={{ color: l.kind === "add" ? "#86EFAC" : l.kind === "ok" ? BOLT_COLOR : "#D0DAE6", fontWeight: l.kind === "ok" ? 700 : 400, wordBreak: "break-word" }}>{l.kind === "add" && !content ? "Created " + l.text : l.text}</span>
                     </div>
                   );
                 })}
@@ -1293,11 +1334,64 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
           ) : (
             <div className="bolt-anim" style={{ position: "relative", flex: 1, borderRadius: 12, overflow: "hidden", background: "#F8FAFC", color: "#0F172A", boxShadow: `0 0 0 1px rgba(45,212,191,0.5), 0 18px 48px rgba(0,0,0,0.35)`, animation: "boltFlip 0.7s ease-out both" }}>
               {stamp && (
-                <span className="bolt-anim" data-eot-stamp style={{ position: "absolute", right: 14, bottom: 14, display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 8, background: "#0B1A33", border: "2px solid #4ADE80", color: "#4ADE80", fontSize: 17, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", transform: "rotate(-4deg)", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", animation: "eotStamp 0.45s ease-out 0.9s both" }}>
+                <span className="bolt-anim" data-eot-stamp style={{ position: "absolute", right: 14, bottom: 14, display: "inline-flex", alignItems: "center", gap: 8, padding: "8px 14px", borderRadius: 8, background: "#0B1A33", border: "2px solid #4ADE80", color: "#4ADE80", fontSize: 17, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", transform: "rotate(-4deg)", boxShadow: "0 8px 24px rgba(0,0,0,0.35)", animation: `eotStamp 0.45s ease-out ${content ? 0.9 + content.app.layers.length * 0.35 + 0.3 : 0.9}s both` }}>
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#4ADE80" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   {stamp}
                 </span>
               )}
+              {content ? (() => {
+                const app = content.app;
+                const maxUnits = Math.max(...app.rows.map((r) => r.units));
+                const usdK = (n: number) => "$" + n + "K";
+                const th: React.CSSProperties = { padding: "5px 8px", fontSize: 12.5, fontWeight: 700, color: "#475569", textAlign: "right", borderBottom: "1px solid #CBD5E1" };
+                const td: React.CSSProperties = { padding: "5px 8px", fontSize: 13.5, textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: "1px solid #E2E8F0" };
+                return (
+                  <>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 16px", background: MCK_BLUE, color: "#FFFFFF" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15 * fs, fontWeight: 700 }}><BoltGlyphIcon kind="chart" size={18} color="#FFFFFF" />{app.title}</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 7px", whiteSpace: "nowrap" }}>{app.tag}</span>
+                    </div>
+                    <div style={{ padding: "12px 16px 14px" }}>
+                      <div style={{ fontSize: 12.5, color: "#475569", marginBottom: 6 }}>{app.subLabel}</div>
+                      <table data-fin-table style={{ width: "100%", borderCollapse: "collapse", background: "#FFFFFF", border: "1px solid #E2E8F0" }}>
+                        <thead><tr>{app.columns.map((col, i) => <th key={col} scope="col" style={{ ...th, textAlign: i === 0 ? "left" : "right" }}>{col}</th>)}</tr></thead>
+                        <tbody>
+                          {app.rows.map((r, i) => (
+                            <tr key={r.drug} data-fin-row data-units={r.units} className="bolt-anim" style={{ animation: `boltIn 0.4s ease-out ${0.3 + i * 0.08}s both` }}>
+                              <th scope="row" style={{ ...td, textAlign: "left", fontWeight: 600, color: "#0F172A" }}>{r.drug}</th>
+                              <td style={td}>{usdK(r.price)}</td>
+                              <td style={td}>{usdK(r.reimbursement)}</td>
+                              <td style={{ ...td, fontWeight: 700, color: MCK_BLUE }}>{usdK(r.rebate)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 12 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", marginBottom: 6 }}>{app.chartCaption}</div>
+                          <div role="img" aria-label={app.chartCaption + ": " + app.rows.map((r) => r.drug + " " + r.units.toLocaleString("en-US")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 124 }}>
+                            {app.rows.map((r, i) => (
+                              <div key={r.drug} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
+                                <span style={{ fontSize: 12, fontWeight: 600, color: "#334155", fontVariantNumeric: "tabular-nums" }}>{r.units.toLocaleString("en-US")}</span>
+                                <span data-fin-bar className="bolt-anim" style={{ display: "block", width: "100%", height: Math.round((r.units / maxUnits) * 84), borderRadius: "3px 3px 0 0", background: r.units === maxUnits ? MCK_BLUE : "#7FB2CF", transformOrigin: "center bottom", animation: `eotGrowY 0.7s cubic-bezier(.2,.7,.2,1) ${0.5 + i * 0.09}s both` }} />
+                                <span style={{ fontSize: 12, color: "#475569", marginTop: 3, whiteSpace: "nowrap" }}>{r.drug}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <ul aria-label="Built in" style={{ listStyle: "none", margin: 0, padding: 0, flex: "0 0 auto", display: "grid", gap: 6 }}>
+                          {app.layers.map((ly, i) => (
+                            <li key={ly.label} data-fin-layer className="bolt-anim" style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 700, color: "#0F2A52", background: "#E6F0F5", border: "1px solid rgba(0,90,140,0.35)", borderRadius: 999, padding: "4px 11px 4px 8px", whiteSpace: "nowrap", animation: `boltIn 0.4s ease-out ${0.9 + i * 0.35}s both` }}>
+                              <BoltGlyphIcon kind={ly.icon} size={15} color={MCK_BLUE} />{ly.label}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </>
+                );
+              })() : (
+              <>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 16px", background: "#0F2A52", color: "#FFFFFF" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15 * fs, fontWeight: 700 }}><BoltGlyphIcon kind="app" size={18} color="#93C5FD" />Payer Denials</span>
                 <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#0F2A52", background: "#FDE68A", borderRadius: 4, padding: "2px 7px" }}>Sample data</span>
@@ -1324,6 +1418,8 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
                   ))}
                 </div>
               </div>
+              </>
+              )}
             </div>
           )}
         </div>
@@ -1331,7 +1427,7 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 16, minHeight: 44 }}>
         <p aria-live="polite" style={{ margin: 0, fontSize: 15 * fs, color: done ? BOLT_COLOR : "#D0DAE6", fontWeight: done ? 700 : 400 }}>
-          {done ? "Built and in review. A plain-English request became a working app and a pull request." : started ? "Claude Code is building from a plain-English request" : "One request in plain English. Claude Code does the build."}
+          {done ? (content ? content.doneCaption : "Built and in review. A plain-English request became a working app and a pull request.") : started ? "Claude Code is building from a plain-English request" : "One request in plain English. Claude Code does the build."}
         </p>
         {done && onShip && (
           <BoltButton onClick={onShip} className="bolt-anim" style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, animation: "boltPop 0.45s ease-out both" }}><span>Ship this app</span><BoltIcon kind="arrow" /></BoltButton>
@@ -1865,7 +1961,7 @@ function EotWhat() {
             );
           })}
         </div>
-        <BoltLiveBuild autoStart big onPhase={setPhase} stamp="Engineer review" replayKey={replay} />
+        <BoltLiveBuild autoStart big onPhase={setPhase} stamp="Engineer review" replayKey={replay} content={eotBuildContent} />
       </div>
       <EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." style={{ marginTop: 10 }} />
     </div>
