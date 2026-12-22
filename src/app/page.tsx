@@ -512,8 +512,6 @@ const BOLT_CSS = `
 @keyframes boltBlink { 50% { opacity: 0; } }
 @keyframes boltIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes boltGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
-@keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes boltPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .bolt-range { -webkit-appearance: none; appearance: none; background: transparent; }
 .bolt-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 4px; height: 48px; }
@@ -1292,7 +1290,7 @@ function BoltLiveBuild({ autoStart = false, big = false, onShip, onPhase, stamp,
   phaseCb.current = onPhase;
   useEffect(() => { if (phase) phaseCb.current?.(phase); }, [phase]);
   const fs = big ? 1.12 : 1;
-  const paneMin = content ? 512 : big ? 380 : 340;
+  const paneMin = content ? 458 : big ? 380 : 340;
 
   return (
     <Card style={{ padding: content ? "14px 24px" : big ? "26px 30px" : "clamp(16px, 2.5vw, 24px)" }}>
@@ -1720,17 +1718,17 @@ const eotSteps: { name: string; tag: string; text: string }[] = [
 ];
 
 // White payoff panel (orange rule) or navy closing panel used at the foot of the EOT scenes
-function EotBar({ text, tone = "navy", size = 22, style }: { text: string; tone?: "white" | "navy"; size?: number; style?: React.CSSProperties }) {
+function EotBar({ text, tone = "navy", style }: { text: string; tone?: "white" | "navy"; style?: React.CSSProperties }) {
   const white = tone === "white";
   return (
-    <p style={{ margin: 0, padding: "13px 24px", borderRadius: 10, fontSize: size, fontWeight: 700, lineHeight: 1.35, color: white ? "#0B1A33" : "#FFFFFF", background: white ? "#FFFFFF" : "#0F2A52", border: white ? "none" : "1px solid rgba(184,200,218,0.3)", borderLeft: white ? `4px solid ${EOT_ORANGE}` : `4px solid ${BOLT_COLOR}`, ...style }}>{text}</p>
+    <p style={{ margin: 0, padding: white ? "13px 24px" : "12px 24px", borderRadius: 12, fontSize: 22, fontWeight: 700, lineHeight: "30px", color: white ? "#0B1A33" : "#FFFFFF", background: white ? "#FFFFFF" : "#0F2A52", border: white ? "none" : "1px solid #B8C8DA33", borderLeft: white ? `4px solid ${EOT_ORANGE}` : `4px solid ${BOLT_COLOR}`, ...style }}>{text}</p>
   );
 }
 
-const eotOutcomes: { head: string; sub: string; icon: BoltGlyph }[] = [
-  { head: "Weeks, not months", sub: "Idea to working prototype, without the funding cycle", icon: "bolt" },
-  { head: "Built by the experts", sub: "Subject matter experts build; engineering takes it to production", icon: "people" },
-  { head: "No incremental capital", sub: "Built within this year's existing budget", icon: "briefcase" },
+const eotOutcomes: { head: string; sub: string }[] = [
+  { head: "Weeks, not months", sub: "Idea to working prototype, without the funding cycle" },
+  { head: "Built by the experts", sub: "Subject matter experts build; engineering takes it to production" },
+  { head: "No incremental capital", sub: "Built within this year's existing budget" },
 ];
 
 // Scene 2: outcome tiles under the timeline
@@ -1738,10 +1736,9 @@ function EotOutcomes() {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
       {eotOutcomes.map((o) => (
-        <div key={o.head} style={{ background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderTop: `3px solid ${BOLT_COLOR}`, borderRadius: 12, padding: "20px 26px", minHeight: 190, boxSizing: "border-box" }}>
-          <BoltGlyphIcon kind={o.icon} size={30} />
-          <p style={{ margin: "10px 0 0", fontSize: 36, fontWeight: 700, letterSpacing: -0.6, color: "#FFFFFF", lineHeight: 1.15 }}>{o.head}</p>
-          <p style={{ margin: "6px 0 0", fontSize: 21, lineHeight: 1.4, color: "#B8C8DA" }}>{o.sub}</p>
+        <div key={o.head} data-eot-outcome style={{ ...EOT_SURFACE, borderTop: `3px solid ${BOLT_COLOR}`, padding: "20px 24px" }}>
+          <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{o.head}</p>
+          <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: "28px", color: "#D0DAE6", textWrap: "balance" }}>{o.sub}</p>
         </div>
       ))}
     </div>
@@ -1979,8 +1976,8 @@ function EotValue() {
   const p = useCountUp(barsDone, 1100);
   const total = eotValueYears.reduce((t, y) => t + y.m, 0);
   const maxM = Math.max(...eotValueYears.map((y) => y.m));
-  const BAR_H = 260;
-  const panel: React.CSSProperties = { background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)", borderRadius: 12, padding: "20px 26px", minWidth: 0, minHeight: 0, boxSizing: "border-box" };
+  const BAR_H = 200;
+  const panel: React.CSSProperties = { ...EOT_SURFACE, padding: "20px 24px", minWidth: 0, minHeight: 0 };
   const lower: React.CSSProperties = { ...panel, display: "flex", flexDirection: "column" };
   const mid: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" };
   const head = (text: string) => <p style={{ margin: 0, fontSize: 26, fontWeight: 700, lineHeight: 1.25, color: "#FFFFFF" }}>{text}</p>;
@@ -1988,9 +1985,9 @@ function EotValue() {
     <div ref={ref} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
         {eotValueCards.map((c) => (
-          <div key={c.head} data-eot-benefit style={{ ...panel, minHeight: 190, borderTop: `3px solid ${BOLT_COLOR}` }}>
-            <p style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: -0.4, color: "#FFFFFF", lineHeight: 1.2 }}>{c.head}</p>
-            <p style={{ margin: "10px 0 0", fontSize: 21, lineHeight: 1.4, color: "#D0DAE6" }}>{c.text}</p>
+          <div key={c.head} data-eot-benefit style={{ ...panel, borderTop: `3px solid ${BOLT_COLOR}` }}>
+            <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{c.head}</p>
+            <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: "28px", color: "#D0DAE6", textWrap: "balance" }}>{c.text}</p>
           </div>
         ))}
       </div>
@@ -2035,7 +2032,7 @@ function EotValue() {
           </ul></div>
         </div>
       </div>
-      <EotBar size={24} text="Today this is nine applications in Provider Solutions. The same model can extend across O&M and the enterprise." />
+      <EotBar text="Today this is nine applications in Provider Solutions. The same model can extend across O&M and the enterprise." />
     </div>
   );
 }
@@ -2072,46 +2069,129 @@ function EotWhat() {
   );
 }
 
-// EOT deck stage: lays a scene out on a fixed 1760 x 880 design canvas (the stage's shape on a 16:9 display), then scales the canvas
-// uniformly to fit the stage (up as well as down, capped at 2x) and centres it. transform: scale inside a box sized
-// to the scaled dimensions keeps pointer input mapped by the browser and leaves no scrollable overflow.
+// ============================================================
+// EOT AIM 28 deck: its own presenter, canvas and scene components. Nothing here is used by the other decks.
+// ============================================================
+const EOT_CSS = `
+@keyframes eotIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes eotFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+`;
+const EOT_EASE = "cubic-bezier(.2,.7,.2,1)";
+// Shared entrance: a 6px settle with opacity over 240ms. Heading blocks start at 0, scene bodies at 80ms.
+const eotEnter = (delayMs = 0, ms = 240): React.CSSProperties => ({ animation: `eotIn ${ms}ms ${EOT_EASE} ${delayMs}ms both` });
+// One surface for every neutral EOT card
+const EOT_SURFACE: React.CSSProperties = { background: "rgba(16,34,66,0.6)", border: "1px solid #B8C8DA33", borderRadius: 12, boxSizing: "border-box" };
+
+// Reduced motion for the EOT deck: true in the print view, and it follows the media query while a scene is showing
+function useEotReduced() {
+  const [reduced, setReduced] = useState(() => prefersReducedMotion());
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setReduced(prefersReducedMotion());
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
+
+// One heading block on scenes 1 to 4: 112px tall, eyebrow 18/24, title 56/62, one line each
+function EotHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <div className="bolt-anim" data-eot-heading style={{ height: 112, flexShrink: 0, ...eotEnter(0) }}>
+      <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{eyebrow}</p>
+      <h2 style={{ margin: 0, fontSize: 56, lineHeight: "62px", fontWeight: 700, letterSpacing: -1, color: "#FFFFFF", whiteSpace: "nowrap" }}>{title}</h2>
+    </div>
+  );
+}
+
+// EOT deck stage: lays a scene out on a fixed 1760 x 842 design canvas, then scales the canvas uniformly to fit the stage
+// (up as well as down, capped at 2x) and centres it. With the 84px rails and 16px clearance, 842 is the height at which a
+// 1920 x 1080 screen is filled in both directions. transform: scale inside a box sized to the scaled dimensions keeps
+// pointer input mapped by the browser and leaves no scrollable overflow.
 const EOT_CANVAS_W = 1760;
-const EOT_CANVAS_H = 880;
+const EOT_CANVAS_H = 842;
 const EOT_SIDE_CLEAR = 24;
 const EOT_MAX_SCALE = 2;
 function EotFitCanvas({ children }: { children: React.ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState({ s: 1, h: 0, ready: false });
+  const [fit, setFit] = useState({ s: 1, ready: false });
   useLayoutEffect(() => {
-    const o = outer.current, c = canvas.current;
-    if (!o || !c) return;
+    const o = outer.current;
+    if (!o) return;
     const calc = () => {
-      const W = o.clientWidth, H = o.clientHeight, h = c.offsetHeight;
-      if (!W || !H || !h) return;
-      const s = Math.max(0.1, Math.min((W - 2 * EOT_SIDE_CLEAR) / EOT_CANVAS_W, (H - 16) / h, EOT_MAX_SCALE));
-      setFit((prev) => (prev.ready && prev.h === h && Math.abs(prev.s - s) < 0.0005 ? prev : { s, h, ready: true }));
+      const W = o.clientWidth, H = o.clientHeight;
+      if (!W || !H) return;
+      const s = Math.max(0.1, Math.min((W - 2 * EOT_SIDE_CLEAR) / EOT_CANVAS_W, (H - 16) / EOT_CANVAS_H, EOT_MAX_SCALE));
+      setFit((prev) => (prev.ready && Math.abs(prev.s - s) < 0.0005 ? prev : { s, ready: true }));
     };
     calc();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(calc) : null;
     ro?.observe(o);
-    ro?.observe(c);
     window.addEventListener("resize", calc);
     document.addEventListener("fullscreenchange", calc);
     return () => { ro?.disconnect(); window.removeEventListener("resize", calc); document.removeEventListener("fullscreenchange", calc); };
   }, []);
   return (
     <div ref={outer} data-eot-fit={fit.s.toFixed(4)} style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <div data-eot-box style={{ position: "relative", flexShrink: 0, width: EOT_CANVAS_W * fit.s, height: fit.h * fit.s, visibility: fit.ready ? "visible" : "hidden" }}>
-        <div ref={canvas} data-eot-canvas style={{ position: "absolute", left: 0, top: 0, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>
-          <div style={{ minHeight: EOT_CANVAS_H, display: "flex", flexDirection: "column" }}>{children}</div>
+      <div data-eot-box style={{ position: "relative", flexShrink: 0, width: EOT_CANVAS_W * fit.s, height: EOT_CANVAS_H * fit.s, visibility: fit.ready ? "visible" : "hidden" }}>
+        <div data-eot-canvas style={{ position: "absolute", left: 0, top: 0, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>
+          <div data-eot-content style={{ height: EOT_CANVAS_H, display: "flex", flexDirection: "column" }}>{children}</div>
         </div>
       </div>
     </div>
   );
 }
 
-function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full" | "eot"; start?: number; print?: boolean }) {
+const eotSceneIds = ["e-title", "e-what", "e-changes", "e-solving", "e-value"] as const;
+type EotSceneId = (typeof eotSceneIds)[number];
+
+function EotScene({ id, open, onToggle }: { id: EotSceneId; open: EotOpen; onToggle: (id: "nova" | "practice") => void }) {
+  const col: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
+  if (id === "e-title") return (
+    // Same promise as the Bolt Build title scene, without the cloud vendor in the sub line
+    <div style={{ flex: 1, display: "flex", gap: 64, alignItems: "center", justifyContent: "space-between" }}>
+      <div className="bolt-anim" style={{ flex: "1 1 0", minWidth: 0, ...eotEnter(0) }}>
+        <p style={{ fontFamily: MONO, fontSize: 20, fontWeight: 600, letterSpacing: 1.8, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS · Application layer"}</p>
+        <h2 style={{ fontSize: 112, lineHeight: 1.05, letterSpacing: -2.4, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
+        <p style={{ fontSize: 30, lineHeight: 1.5, color: "#D0DAE6", margin: "32px 0 0", maxWidth: 760 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+      </div>
+      <div className="bolt-anim" style={{ ...eotEnter(80), flex: "0 0 620px" }}><BoltHeroStack autoExplode maxWidth={620} /></div>
+    </div>
+  );
+  if (id === "e-what") return (
+    <div style={{ ...col, justifyContent: "space-between" }}>
+      <EotHeading eyebrow={"01 · What is Bolt?"} title="Bolt turns business ideas into governed software in weeks." />
+      <p className="bolt-anim" style={{ ...eotEnter(80), fontSize: 20, lineHeight: "28px", color: "#D0DAE6", margin: 0, maxWidth: 1260, textWrap: "balance" }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
+      <div className="bolt-anim" style={eotEnter(80)}><EotWhat /></div>
+      <div className="bolt-anim" style={eotEnter(80)}><EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." /></div>
+    </div>
+  );
+  if (id === "e-changes") return (
+    <div style={{ ...col, justifyContent: "space-between" }}>
+      <EotHeading eyebrow={"02 · What it changes"} title="From months in a queue to a prototype in 2–4 weeks" />
+      <div className="bolt-anim" style={eotEnter(80)}><BoltTimeBar big cfg={EOT_TL} /></div>
+      <div className="bolt-anim" style={eotEnter(80)}><EotOutcomes /></div>
+      <div className="bolt-anim" style={eotEnter(80)}><EotBar text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
+    </div>
+  );
+  if (id === "e-solving") return (
+    <div style={col}>
+      <EotHeading eyebrow={"03 · Proof"} title="What problems is Bolt solving today?" />
+      <div className="bolt-anim" style={{ ...eotEnter(80), ...col }}><EotSolving open={open} onToggle={onToggle} /></div>
+    </div>
+  );
+  return (
+    <div style={col}>
+      <EotHeading eyebrow={"04 · Value"} title="O&M now has a repeatable, lower-cost way to innovate" />
+      <div className="bolt-anim" style={{ ...eotEnter(80), ...col }}><EotValue /></div>
+    </div>
+  );
+}
+
+function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: number }) {
   const [scene, setScene] = useState(start);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -2124,6 +2204,93 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   const [eotOpen, setEotOpen] = useState<EotOpen>(null);
   const liveRef = useRef({ spot: false, zoom: false, eotOpen: false });
   liveRef.current = { spot, zoom, eotOpen: eotOpen !== null };
+  const last = eotSceneIds.length - 1;
+  const originFor = (x: number, y: number) => {
+    const outer = stageRef.current, inner = zoomRef.current;
+    if (!outer || !inner) return "50% 50%";
+    const r = outer.getBoundingClientRect();
+    return `${x - r.left + outer.scrollLeft - inner.offsetLeft}px ${y - r.top + outer.scrollTop - inner.offsetTop}px`;
+  };
+  const onMove = (ev: React.MouseEvent) => {
+    mouseRef.current = { x: ev.clientX, y: ev.clientY };
+    if (liveRef.current.spot) setMouse({ x: ev.clientX, y: ev.clientY });
+    if (liveRef.current.zoom) setOrigin(originFor(ev.clientX, ev.clientY));
+  };
+  useEffect(() => {
+    boxRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    const onFs = () => { if (!document.fullscreenElement) onExit(); };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("fullscreenchange", onFs);
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    };
+  }, [onExit]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " && e.target instanceof Element && e.target.closest("[data-eot-key]")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); setScene((v) => Math.min(last, v + 1)); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); setScene((v) => Math.max(0, v - 1)); }
+      else if (e.key === "Home") setScene(0);
+      else if (e.key === "End") setScene(last);
+      else if (e.key === "l" || e.key === "L") { if (!e.repeat) { setMouse(mouseRef.current); setSpot(true); } }
+      else if (e.key === "z" || e.key === "Z") { if (!e.repeat) { setOrigin(originFor(mouseRef.current.x, mouseRef.current.y)); setZoom((z) => !z); } }
+      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else if (liveRef.current.eotOpen) setEotOpen(null); else onExit(); }
+    };
+    const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
+    const onBlurWin = () => setSpot(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", onBlurWin);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
+  }, [last, onExit]);
+  useEffect(() => { setZoom(false); setEotOpen(null); }, [scene]);
+  const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
+  const id = eotSceneIds[scene];
+  return (
+    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label="EOT AIM 28 presentation" tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
+      <style>{EOT_CSS}</style>
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{"Bolt PaaS · EOT AIM 28"}</span>
+        <BoltButton onClick={onExit} aria-label="Exit presentation" style={{ background: "transparent", padding: "8px 12px" }}><span style={{ fontSize: 14, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
+      </div>
+      <div ref={stageRef} data-eot-stage style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <div ref={zoomRef} style={{ position: "absolute", inset: 0, transform: zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
+          <EotFitCanvas key={id}><EotScene id={id} open={eotOpen} onToggle={(c) => setEotOpen((cur) => (cur === c ? null : c))} /></EotFitCanvas>
+        </div>
+      </div>
+      <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px 24px", gap: 16 }}>
+        <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={scene === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: scene === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          {eotSceneIds.map((sid, j) => (
+            <button key={sid} type="button" aria-label={`Go to scene ${j + 1}`} aria-current={j === scene ? "step" : undefined} onClick={() => setScene(j)} style={{ width: j === scene ? 30 : 10, height: 10, borderRadius: 5, border: "none", padding: 0, cursor: "pointer", background: j === scene ? BOLT_COLOR : "rgba(184,200,218,0.35)", transition: "width 0.3s ease, background 0.3s ease" }} />
+          ))}
+          <span style={{ marginLeft: 12, fontSize: 14, color: "#7F93AE", fontVariantNumeric: "tabular-nums" }}>{`${scene + 1} / ${eotSceneIds.length} · ← → navigate · hold L spotlight · Z zoom`}</span>
+        </div>
+        <BoltButton onClick={() => setScene((v) => Math.min(last, v + 1))} disabled={scene === last} aria-label="Next scene" style={{ background: "transparent", opacity: scene === last ? 0.35 : 1, padding: "8px 12px" }}><BoltIcon kind="arrow" /></BoltButton>
+      </div>
+    </div>
+  );
+}
+
+function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = false }: { onExit: () => void; onNavigate: Navigate; deck?: "bolt" | "data" | "full"; start?: number; print?: boolean }) {
+  const [scene, setScene] = useState(start);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  const [spot, setSpot] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [mouse, setMouse] = useState({ x: -999, y: -999 });
+  const [origin, setOrigin] = useState("50% 50%");
+  const mouseRef = useRef({ x: -999, y: -999 });
+  const liveRef = useRef({ spot: false, zoom: false });
+  liveRef.current = { spot, zoom };
   const originFor = (x: number, y: number) => {
     const outer = stageRef.current, inner = zoomRef.current;
     if (!outer || !inner) return "50% 50%";
@@ -2137,7 +2304,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   };
   const rise = (delay: number): React.CSSProperties => ({ animation: `boltRise 0.7s cubic-bezier(.2,.7,.2,1) ${delay}s both` });
   const eyebrow = (text: string) => <p className="bolt-anim" style={{ ...rise(0), fontFamily: "'JetBrains Mono', monospace", fontSize: 18, fontWeight: 600, letterSpacing: 1.6, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 14px" }}>{text}</p>;
-  const title = (text: string, compact = false) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: deck === "eot" ? (compact ? 48 : 60) : compact ? "clamp(32px, 3.6vw, 48px)" : "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: compact ? -0.8 : -1, color: "#FFFFFF", margin: deck === "eot" ? 0 : compact ? "0 0 14px" : "0 0 32px" }}>{text}</h2>;
+  const title = (text: string) => <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: "clamp(36px, 4.6vw, 60px)", lineHeight: 1.1, letterSpacing: -1, color: "#FFFFFF", margin: "0 0 32px" }}>{text}</h2>;
   const boltScenes: { id: string; render: () => React.ReactNode }[] = [
     { id: "title", render: () => (
       <div style={{ display: "flex", gap: 48, alignItems: "center", flexWrap: "wrap" }}>
@@ -2276,49 +2443,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     ...pick(boltScenes, ["who", "close"], "b-"),
     ...pick(dataScenes, ["title", "why", "domains", "reuse", "intent", "close"], "d-"),
   ];
-  // EOT AIM 28: title plus four scenes for the Exec Team update, each scaled to fit the stage by EotFitCanvas. Wide scenes use the full canvas.
-  const eotScenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = [
-    // Same as the Bolt Build title scene except the sub line (no cloud vendor named for this audience)
-    { id: "e-title", wide: true, render: () => (
-      <div style={{ flex: 1, display: "flex", gap: 64, alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ flex: "1 1 0", minWidth: 0 }}>
-          <p className="bolt-anim" style={{ ...rise(0), fontFamily: MONO, fontSize: 20, fontWeight: 600, letterSpacing: 1.8, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
-          <h2 className="bolt-anim" style={{ ...rise(0.08), fontSize: 112, lineHeight: 1.05, letterSpacing: -2.4, color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
-          <p className="bolt-anim" style={{ ...rise(0.2), fontSize: 30, lineHeight: 1.5, color: "#D0DAE6", margin: "32px 0 0", maxWidth: 760 }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
-        </div>
-        <div className="bolt-anim" style={{ ...rise(0.3), flex: "0 0 620px" }}><BoltHeroStack autoExplode maxWidth={620} /></div>
-      </div>
-    ) },
-    { id: "e-what", wide: true, render: () => (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div>{eyebrow("01 \u00B7 What is Bolt?")}{title("Bolt turns business ideas into governed software in weeks.", true)}</div>
-        <p className="bolt-anim" style={{ ...rise(0.12), fontSize: 22, lineHeight: 1.45, color: "#D0DAE6", margin: 0 }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
-        <div className="bolt-anim" style={rise(0.2)}><EotWhat /></div>
-        <div className="bolt-anim" style={rise(0.3)}><EotBar tone="white" text="Bolt is the data and infrastructure under every app, not a quick app builder." /></div>
-      </div>
-    ) },
-    { id: "e-changes", wide: true, render: () => (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div>{eyebrow("02 \u00B7 What it changes")}{title("From months in a queue to a prototype in 2–4 weeks")}</div>
-        <div className="bolt-anim" style={rise(0.15)}><BoltTimeBar big cfg={EOT_TL} /></div>
-        <div className="bolt-anim" style={rise(0.3)}><EotOutcomes /></div>
-        <div className="bolt-anim" style={rise(0.4)}><EotBar size={24} text="Engineering stays essential. Its time moves from rebuilding the same foundations to architecture, security, integration and scale." /></div>
-      </div>
-    ) },
-    { id: "e-solving", wide: true, render: () => (
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-        <div>{eyebrow("03 \u00B7 Proof")}{title("What problems is Bolt solving today?", true)}</div>
-        <div className="bolt-anim" style={{ ...rise(0.15), flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><EotSolving open={eotOpen} onToggle={(id) => setEotOpen((cur) => (cur === id ? null : id))} /></div>
-      </div>
-    ) },
-    { id: "e-value", wide: true, render: () => (
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 18 }}>
-        <div>{eyebrow("04 \u00B7 Value")}{title("O&M now has a repeatable, lower-cost way to innovate")}</div>
-        <div className="bolt-anim" style={{ ...rise(0.15), flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}><EotValue /></div>
-      </div>
-    ) },
-  ];
-  const scenes: { id: string; wide?: boolean; render: () => React.ReactNode }[] = deck === "eot" ? eotScenes : deck === "full" ? fullScenes : deck === "data" ? dataScenes : boltScenes;
+  const scenes = deck === "full" ? fullScenes : deck === "data" ? dataScenes : boltScenes;
   const isDataAt = (i: number) => deck === "data" || (deck === "full" && scenes[i].id.startsWith("d-"));
   const last = scenes.length - 1;
   useEffect(() => {
@@ -2339,14 +2464,13 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
   useEffect(() => {
     if (print) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === " " && e.target instanceof Element && e.target.closest("[data-eot-key]")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); setScene((v) => Math.min(last, v + 1)); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); setScene((v) => Math.max(0, v - 1)); }
       else if (e.key === "Home") setScene(0);
       else if (e.key === "End") setScene(last);
       else if (e.key === "l" || e.key === "L") { if (!e.repeat) { setMouse(mouseRef.current); setSpot(true); } }
       else if (e.key === "z" || e.key === "Z") { if (!e.repeat) { setOrigin(originFor(mouseRef.current.x, mouseRef.current.y)); setZoom((z) => !z); } }
-      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else if (liveRef.current.eotOpen) setEotOpen(null); else onExit(); }
+      else if (e.key === "Escape") { if (liveRef.current.zoom) setZoom(false); else onExit(); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
     const onBlurWin = () => setSpot(false);
@@ -2355,7 +2479,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     window.addEventListener("blur", onBlurWin);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
   }, [last, onExit, print]);
-  useEffect(() => { setZoom(false); setEotOpen(null); }, [scene]);
+  useEffect(() => { setZoom(false); }, [scene]);
   const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
   // One presenter frame for scene i. The live overlay shows the current scene; print mode stacks every scene with controls hidden (layout kept).
   const frame = (i: number, live: boolean) => {
@@ -2365,22 +2489,14 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
       <>
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind={dataI ? "db" : "bolt"} size={20} color={dataI ? DP_COLOR : BOLT_COLOR} />{deck === "eot" ? "Bolt PaaS \u00B7 EOT AIM 28" : deck === "full" ? "Bolt PaaS \u00B7 " + (dataI ? "Bolt Data" : "Bolt Build") : dataI ? "Bolt Data" : "Bolt Build"}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind={dataI ? "db" : "bolt"} size={20} color={dataI ? DP_COLOR : BOLT_COLOR} />{deck === "full" ? "Bolt PaaS \u00B7 " + (dataI ? "Bolt Data" : "Bolt Build") : dataI ? "Bolt Data" : "Bolt Build"}</span>
           <BoltButton onClick={onExit} aria-label="Exit presentation" style={{ background: "transparent", padding: "8px 12px", ...hide }}><span style={{ fontSize: 14, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
         </div>
-        {deck === "eot" ? (
-        <div ref={live ? stageRef : undefined} data-eot-stage style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
-          <div ref={live ? zoomRef : undefined} style={{ position: "absolute", inset: 0, transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
-            <EotFitCanvas key={scenes[i].id}>{scenes[i].render()}</EotFitCanvas>
-          </div>
-        </div>
-        ) : (
         <div ref={live ? stageRef : undefined} style={{ position: "relative", flex: 1, display: "flex", alignItems: "center", overflowY: live && zoom ? "hidden" : "auto", overflowX: "hidden" }}>
           <div ref={live ? zoomRef : undefined} style={{ width: "100%", transform: live && zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
             <div key={scenes[i].id} style={{ width: "100%", maxWidth: 1240, margin: "0 auto", padding: "8px 48px 32px", boxSizing: "border-box" }}>{scenes[i].render()}</div>
           </div>
         </div>
-        )}
         {live && <div aria-hidden="true" style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />}
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 32px 24px", gap: 16, ...hide }}>
           <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={i === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: i === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
@@ -2414,7 +2530,7 @@ function BoltPresenter({ onExit, onNavigate, deck = "bolt", start = 0, print = f
     );
   }
   return (
-    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={deck === "eot" ? "EOT AIM 28 presentation" : deck === "full" ? "Bolt PaaS presentation" : deck === "data" ? "Bolt Data presentation" : "Bolt Build presentation"} tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
+    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={deck === "full" ? "Bolt PaaS presentation" : deck === "data" ? "Bolt Data presentation" : "Bolt Build presentation"} tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
       {frame(scene, true)}
     </div>
   );
@@ -6229,7 +6345,7 @@ function EotPage({ onNavigate }: { onNavigate: Navigate }) {
   const sections = [{ id: "eot-run", label: "Run of show" }, { id: "eot-keys", label: "Controls" }];
   return (
     <SolPage id="eot-page">
-      {presenting !== null && <BoltPresenter deck="eot" start={presenting} onExit={() => setPresenting(null)} onNavigate={onNavigate} />}
+      {presenting !== null && <EotPresenter start={presenting} onExit={() => setPresenting(null)} />}
       <SolHero eyebrow={"Decks \u00B7 EOT AIM 28 \u00B7 Jan 5"} name="Bolt PaaS" color={BOLT_COLOR}
         line1="Ideas to governed software in weeks, not months."
         line2="Five scenes for the Exec Team update: what Bolt is, what it changes, what it solves today, and what it takes to scale."
