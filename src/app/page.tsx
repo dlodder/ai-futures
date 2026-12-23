@@ -2267,6 +2267,9 @@ const EOT_WEEKS = 30;
 const EOT_PROTO = 3;
 const EOT_DEV = 28;
 const EOT_HATCH = "Engineering takes it to production";
+// Second label at the right end of the hatched lane, shown once the playhead reaches this week
+const EOT_TAIL = "then roadmap and enhancements";
+const EOT_TAIL_WEEK = 24;
 const eotTlTrad: TlPhase[] = [
   { name: "Business case and capital request", from: 0, to: 6 },
   { name: "Approval", from: 6, to: 19 },
@@ -2350,6 +2353,7 @@ function EotChanges() {
           <div key={p.name} data-eot-seg={p.name} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${pct(p.from)} + 1px)`, width: `calc(${widthPct}% - 2px)`, borderRadius: 5, background: "#14284B", border: "1px solid rgba(184,200,218,0.14)", overflow: "hidden", boxSizing: "border-box" }}>
             <div data-eot-fill style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${fill * 100}%`, background: hatch ? "repeating-linear-gradient(135deg, #2DD4BF33 0 8px, #2DD4BF14 8px 16px)" : color, opacity: hatch ? 1 : i % 2 ? 0.72 : 0.95, filter: hatch && reveal >= 1 ? "saturate(0.55)" : undefined, transition: hatch && !reduced ? "filter 400ms ease-out" : undefined }} />
             {widthPct > 9 && <span data-eot-lane-label="base" style={{ ...label, color: hatch ? "#E2EAF2" : "#B8C8DA" }}>{p.name}</span>}
+            {hatch && <span data-eot-lane-label="tail" data-eot-tail={week >= EOT_TAIL_WEEK - 1e-6 ? "on" : "off"} className="bolt-anim" style={{ ...label, justifyContent: "flex-end", padding: "0 15px 0 14px", color: "#E2EAF2", whiteSpace: "nowrap", opacity: week >= EOT_TAIL_WEEK - 1e-6 ? 1 : 0, transition: "opacity 200ms ease-out" }}>{EOT_TAIL}</span>}
             {widthPct > 9 && !hatch && <span aria-hidden="true" data-eot-lane-label="over" style={{ ...label, color: "#0B1A33", clipPath: `inset(0 ${(1 - fill) * 100}% 0 0)` }}>{p.name}</span>}
           </div>
         );
@@ -2555,7 +2559,7 @@ function EotScene({ id, open, onToggle, still = false }: { id: EotSceneId; open:
         <div className="bolt-anim" style={{ flex: "1 1 0", minWidth: 0, ...eotEnter(0) }}>
           <p style={{ fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px" }}>{"Bolt PaaS \u00B7 Application layer"}</p>
           <h2 style={{ fontSize: 104, lineHeight: "108px", fontWeight: 700, letterSpacing: -2, whiteSpace: "nowrap", color: "#FFFFFF", margin: 0 }}>Build in weeks,<br />not months.</h2>
-          <p style={{ fontSize: 30, lineHeight: "42px", color: "#D0DAE6", margin: "30px 0 0", maxWidth: 720, textWrap: "balance" }}>{"Business experts, product owners and engineers build with Claude Code and ship on McKesson’s governed platform."}</p>
+          <p style={{ fontSize: 30, lineHeight: "42px", color: "#D0DAE6", margin: "30px 0 0", maxWidth: 760, textWrap: "balance" }}>{"Security, data, access and deployment are built once, so the business can take an idea to working software in weeks."}</p>
         </div>
         <div style={{ flex: "0 0 760px" }}><EotStack width={760} assemble /></div>
       </div>
