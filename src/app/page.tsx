@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 // ============================================================
 // SHARED STYLES & COMPONENTS
@@ -536,7 +536,7 @@ const BOLT_CSS = `
 @keyframes accMark { from { background-color: transparent; color: inherit; } to { background-color: var(--acc-mark); color: #FFFFFF; } }
 @keyframes accSlideIn { from { left: 0; } }
 @keyframes accOut { 0%, 40% { opacity: 1; transform: none; background: rgba(52,211,153,0.22); border-color: #34D399; max-height: calc(90 * var(--u)); } 85% { opacity: 0; transform: translateX(45%); max-height: calc(90 * var(--u)); } 100% { opacity: 0; transform: translateX(45%); max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; } }
-@media (prefers-reduced-motion: reduce) { .bolt-anim { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .bolt-anim:not([data-eot-motion="on"] .bolt-anim) { animation: none !important; transition: none !important; } }
 @media print { .bolt-pdf-link { display: none !important; } }
 `;
 
@@ -1897,6 +1897,7 @@ const EOT_CSS = `
 .eot-scroll:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
 @keyframes eotFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes eotGrowY { from { transform: scaleY(0); } to { transform: none; } }
+[data-eot-motion="off"] .bolt-anim { animation: none !important; transition: none !important; }
 @keyframes eotStamp { 0% { transform: rotate(-4deg) scale(1.6); opacity: 0; } 70% { transform: rotate(-4deg) scale(0.94); opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
 `;
 const EOT_EASE = "cubic-bezier(.2,.7,.2,1)";
@@ -1905,17 +1906,38 @@ const eotEnter = (delayMs = 0, ms = 240): React.CSSProperties => ({ animation: `
 // One surface for every neutral EOT card
 const EOT_SURFACE: React.CSSProperties = { background: "rgba(16,34,66,0.6)", border: "1px solid #B8C8DA33", borderRadius: 12, boxSizing: "border-box" };
 
-// Reduced motion for the EOT deck: true in the print view, and it follows the media query while a scene is showing
+// EOT deck motion setting: on or off, and on by default whatever the operating system prefers, so the deck plays the same
+// on every presenting machine. ?motion=on|off in the URL wins over the stored choice; the choice is kept in localStorage.
+type EotMotion = "on" | "off";
+const EOT_MOTION_KEY = "eot-motion";
+const eotMotionInitial = (): EotMotion => {
+  if (typeof window === "undefined") return "on";
+  const url = new URLSearchParams(window.location.search).get("motion");
+  if (url === "on" || url === "off") return url;
+  try {
+    const stored = window.localStorage.getItem(EOT_MOTION_KEY);
+    if (stored === "on" || stored === "off") return stored;
+  } catch {
+    // storage unavailable: animations stay on
+  }
+  return "on";
+};
+let eotMotionNow: EotMotion | null = null;
+const eotMotionSubs = new Set<() => void>();
+const getEotMotion = (): EotMotion => (eotMotionNow ??= eotMotionInitial());
+const setEotMotion = (v: EotMotion) => {
+  eotMotionNow = v;
+  try { window.localStorage.setItem(EOT_MOTION_KEY, v); } catch { /* not persisted */ }
+  eotMotionSubs.forEach((fn) => fn());
+};
+const subscribeEotMotion = (fn: () => void) => { eotMotionSubs.add(fn); return () => { eotMotionSubs.delete(fn); }; };
+const useEotMotion = (): EotMotion => useSyncExternalStore(subscribeEotMotion, getEotMotion, () => "on" as EotMotion);
+
+// End states for the EOT deck: always in the print view, otherwise only when the deck's motion setting is off.
+// The operating system's reduced-motion preference is not read here.
 function useEotReduced() {
-  const [reduced, setReduced] = useState(() => prefersReducedMotion());
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => setReduced(prefersReducedMotion());
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
+  const motion = useEotMotion();
+  return isPrintView() || motion === "off";
 }
 
 // One heading block on scenes 1 to 4: 112px tall, eyebrow 18/24, title 56/62, one line each
@@ -2586,6 +2608,7 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
   const [mouse, setMouse] = useState({ x: -999, y: -999 });
   const [origin, setOrigin] = useState("50% 50%");
   const [idle, setIdle] = useState(false);
+  const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   // Pointer position, known only once the pointer has been over the stage. Until then Z and L act at the stage centre.
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
   const [eotOpen, setEotOpen] = useState<EotOpen>(null);
@@ -2654,6 +2677,7 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
       else if (k === "End") go(() => last);
       else if (k === "l" || k === "L") { if (!e.repeat) { setMouse(point()); setSpot(true); } }
       else if (k === "z" || k === "Z") { if (!e.repeat) { const pt = point(); setOrigin(originFor(pt.x, pt.y)); setZoom((z) => !z); } }
+      else if (k === "m" || k === "M") { if (!e.repeat) { const next: EotMotion = getEotMotion() === "on" ? "off" : "on"; setEotMotion(next); setToast((t) => ({ n: (t?.n ?? 0) + 1, text: next === "on" ? "Animations on" : "Animations off" })); } }
       else if (k === "Escape") { e.preventDefault(); if (!e.repeat) dismiss(); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
@@ -2664,6 +2688,12 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
   }, [last, dismiss]);
   useEffect(() => { setZoom(false); setEotOpen(null); }, [scene]);
+  // The M toast shows for 1.5s
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [toast]);
   // The shortcut hint fades after two seconds without input and returns on the next key or pointer move
   useEffect(() => {
     let id = 0;
@@ -2677,7 +2707,7 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
   const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
   const id = eotSceneIds[scene];
   return (
-    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label="EOT AIM 28 presentation" tabIndex={-1} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
+    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label="EOT AIM 28 presentation" tabIndex={-1} data-eot-motion={reduced ? "off" : "on"} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
       <style>{EOT_CSS}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
       <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
@@ -2690,6 +2720,9 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
         </div>
       </div>
       <div aria-hidden="true" data-eot-spot={spot ? "on" : "off"} style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: reduced ? "none" : "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />
+      <div role="status" aria-live="polite" data-eot-toast style={{ position: "fixed", left: 0, right: 0, bottom: 84, zIndex: 1002, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+        {toast && <span style={{ padding: "10px 18px", borderRadius: 10, background: "#0F2A52", border: "1px solid #B8C8DA66", color: "#FFFFFF", fontSize: 18, lineHeight: "24px", fontWeight: 600, boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}>{toast.text}</span>}
+      </div>
       <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 32px 12px", gap: 16 }}>
         <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={scene === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: scene === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
         <div style={{ display: "flex", alignItems: "center" }}>
@@ -2699,7 +2732,7 @@ function EotPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
             </button>
           ))}
           <span style={{ marginLeft: 12, fontSize: 16, color: "#B8C8DA", fontVariantNumeric: "tabular-nums" }}>{`${scene + 1} / ${eotSceneIds.length}`}</span>
-          <span data-eot-hintline={idle ? "idle" : "awake"} style={{ marginLeft: 8, fontSize: 16, color: "#B8C8DA", opacity: idle ? 0 : 1, transition: reduced ? "none" : "opacity 300ms ease-out" }}>{"· ← → navigate · hold L spotlight · Z zoom"}</span>
+          <span data-eot-hintline={idle ? "idle" : "awake"} style={{ marginLeft: 8, fontSize: 16, color: "#B8C8DA", opacity: idle ? 0 : 1, whiteSpace: "nowrap", transition: reduced ? "none" : "opacity 300ms ease-out" }}>{"· ← → navigate · hold L spotlight · Z zoom · M animations"}</span>
         </div>
         <BoltButton onClick={() => setScene((v) => Math.min(last, v + 1))} disabled={scene === last} aria-label="Next scene" style={{ background: "transparent", opacity: scene === last ? 0.35 : 1, padding: "8px 12px" }}><BoltIcon kind="arrow" /></BoltButton>
       </div>
@@ -6789,10 +6822,10 @@ const paasDeck: { part: "Bolt Build" | "Bolt Data"; label: string; sub: string }
 ];
 
 // Keyboard controls shared by the presenter landing pages
-function PresenterKeysGrid() {
+function PresenterKeysGrid({ extra = [] }: { extra?: [string, string][] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
-      {[["→ or space", "Next scene"], ["←", "Previous scene"], ["Hold L", "Spotlight"], ["Z", "Zoom where the pointer is"], ["Esc", "Leave zoom, then exit"]].map(([k, v]) => (
+      {[["→ or space", "Next scene"], ["←", "Previous scene"], ["Hold L", "Spotlight"], ["Z", "Zoom where the pointer is"], ["Esc", "Leave zoom, then exit"], ...extra].map(([k, v]) => (
         <div key={k} style={{ borderRadius: 12, padding: "12px 14px", background: "rgba(16,34,66,0.6)", border: "1px solid rgba(184,200,218,0.2)" }}><p style={{ margin: 0, fontFamily: MONO, fontSize: 16, fontWeight: 700, color: BOLT_COLOR }}>{k}</p><p style={{ margin: "4px 0 0", fontSize: 15, color: "#D0DAE6" }}>{v}</p></div>
       ))}
     </div>
@@ -6884,6 +6917,8 @@ function EotPrint() {
 
 function EotPage({ onNavigate }: { onNavigate: Navigate }) {
   const [presenting, setPresenting] = useState<number | null>(null);
+  const motion = useEotMotion();
+  const [motionFocus, setMotionFocus] = useState(false);
   const sections = [{ id: "eot-run", label: "Run of show" }, { id: "eot-keys", label: "Controls" }];
   return (
     <SolPage id="eot-page">
@@ -6893,9 +6928,19 @@ function EotPage({ onNavigate }: { onNavigate: Navigate }) {
         line2="Five scenes for the Exec Team update: what Bolt is, what it changes, what it solves today, and what it takes to scale."
         tiles={[{ head: "5 scenes", label: "Title plus four", sub: "About 10 minutes" }, { head: "Live demo", label: "A business owner builds", sub: "Animated, illustrative" }, { head: "Keyboard", label: "Clicker-friendly", sub: "Spotlight and zoom built in" }]}
         sections={sections} />
-      <div style={{ marginTop: 20 }}>
+      <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 14 }}>
         <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
         <BoltButton className="bolt-pdf-link" onClick={() => window.open(`${window.location.pathname}?print=${EOT_PRINT_PARAM}`, "_blank", "noopener")} style={{ background: "transparent", fontSize: 18, padding: "12px 22px", marginLeft: 12 }}><span>{"Download PDF"}</span><BoltIcon kind="down" /></BoltButton>
+        <div data-eot-motion-toggle style={{ marginLeft: 24 }}>
+          <label style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 16, lineHeight: "22px", fontWeight: 600, color: "#FFFFFF" }}>
+            <input type="checkbox" role="switch" checked={motion === "on"} onChange={(ev) => setEotMotion(ev.target.checked ? "on" : "off")} onFocus={(ev) => setMotionFocus(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setMotionFocus(false)} aria-describedby="eot-motion-help" style={srOnly} />
+            <span aria-hidden="true" style={{ position: "relative", flexShrink: 0, width: 40, height: 22, borderRadius: 11, background: motion === "on" ? BOLT_COLOR : "rgba(184,200,218,0.35)", outline: motionFocus ? "2px solid #FFFFFF" : "none", outlineOffset: 2 }}>
+              <span style={{ position: "absolute", top: 3, left: motion === "on" ? 21 : 3, width: 16, height: 16, borderRadius: "50%", background: motion === "on" ? "#0B1A33" : "#FFFFFF" }} />
+            </span>
+            <span>Play animations</span>
+          </label>
+          <p id="eot-motion-help" style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: "#B8C8DA" }}>Turn off to show each scene in its finished state.</p>
+        </div>
       </div>
       <SolSection id="eot-run" num="01" label="Run of show" title="Five scenes, about ten minutes" sub="Select a scene to start presenting from there." icon="list" color={BOLT_COLOR}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
@@ -6908,7 +6953,7 @@ function EotPage({ onNavigate }: { onNavigate: Navigate }) {
         </div>
       </SolSection>
       <SolSection id="eot-keys" num="02" label="Controls" title="Driving the deck" icon="sliders" color={BOLT_COLOR}>
-        <PresenterKeysGrid />
+        <PresenterKeysGrid extra={[["M", "Animations on or off"]]} />
       </SolSection>
     </SolPage>
   );
