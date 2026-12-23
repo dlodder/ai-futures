@@ -1870,12 +1870,7 @@ function EotSolving({ open, onToggle, still = false }: { open: EotOpen; onToggle
   );
 }
 
-// Scene 4: value cards, planned value by year, teams and what it takes to scale
-const eotValueCards = [
-  { head: "Lower cost to deliver", text: "Applications built on a shared, McKesson-owned platform avoid the cost of traditional custom development." },
-  { head: "Faster innovation", text: "Business teams move from idea to working software in weeks, so more ideas get tested and fewer stall in a queue." },
-  { head: "Enterprise scale", text: "Each new application reuses the same governed platform, data and controls, so the next one costs less to build." },
-];
+// Scene 4: planned value by year, teams and what it takes to scale
 // Planned value by year in $M, from the AIM28 dashboard (December 2026). The total and the bar heights are computed from these.
 const eotValueYears = [{ fy: "FY27", m: 5, planned: false }, { fy: "FY28", m: 11, planned: true }];
 const EOT_VALUE_SOURCE = "Source: AIM28 dashboard, December 2026.";
@@ -2136,10 +2131,10 @@ function EotWhat() {
   const ring = (on: boolean) => ({ boxShadow: `inset 0 0 0 2px ${on && !reduced ? BOLT_COLOR : "transparent"}`, transition: "box-shadow 180ms ease-out" });
   const starts = [T.type0, T.log0, T.build];
   const th: React.CSSProperties = { padding: "5px 10px", fontSize: 16, lineHeight: "20px", fontWeight: 700, color: "#475569", textAlign: "right", borderBottom: "1px solid #CBD5E1" };
-  const td: React.CSSProperties = { padding: wide ? "3px 10px 2px" : "4px 10px 3px", fontSize: wide ? 22 : 18, lineHeight: wide ? "26px" : "22px", textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: "1px solid #E2E8F0", transition: `font-size 550ms ${EOT_EASE}, line-height 550ms ${EOT_EASE}` };
+  const td: React.CSSProperties = { padding: wide ? "5px 10px 4px" : "6px 10px 5px", fontSize: wide ? 22 : 18, lineHeight: wide ? "26px" : "22px", textAlign: "right", fontVariantNumeric: "tabular-nums", borderBottom: "1px solid #E2E8F0", transition: `font-size 550ms ${EOT_EASE}, line-height 550ms ${EOT_EASE}` };
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "540px minmax(0, 1fr)", gap: 18, height: 590 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "540px minmax(0, 1fr)", gap: 18, height: 658 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
           {eotSteps.map((st, i) => {
             const n = i + 1;
@@ -2164,7 +2159,7 @@ function EotWhat() {
             </div>
             {stampOn && <BoltButton data-demo-control onClick={() => seek(0)} style={{ background: "transparent" }}><span>Replay</span></BoltButton>}
           </div>
-          <div style={{ height: 466, flexShrink: 0, display: "flex", gap: 16, minWidth: 0 }}>
+          <div style={{ height: 534, flexShrink: 0, display: "flex", gap: 16, minWidth: 0 }}>
             <div data-eot-term className="bolt-anim" style={{ flex: `0 0 ${wide ? 316 : 496}px`, minWidth: 0, boxSizing: "border-box", background: "#050D1C", border: "1px solid #B8C8DA33", borderRadius: 12, overflow: "hidden", display: "flex", flexDirection: "column", transition: `flex-basis 550ms ${EOT_EASE}` }}>
               <div aria-hidden="true" style={{ height: 40, flexShrink: 0, display: "flex", alignItems: "center", padding: "0 16px", borderBottom: "1px solid rgba(184,200,218,0.12)", background: "rgba(16,34,66,0.7)" }}>
                 {!wide && [0, 1, 2].map((k) => <span key={k} style={{ width: 10, height: 10, marginRight: 7, borderRadius: "50%", background: "#7F93AE", opacity: 0.8, flexShrink: 0 }} />)}
@@ -2224,20 +2219,20 @@ function EotWhat() {
                         ))}
                       </tbody>
                     </table>
-                    <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 12, height: 148 }}>
+                    <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 12, height: 200 }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 16, lineHeight: "20px", fontWeight: 700, color: "#334155", marginBottom: 4 }}>{app.chartCaption}</div>
-                        <div role="img" aria-label={app.chartCaption + ": " + app.rows.map((r) => r.drug + " " + r.units.toLocaleString("en-US")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 124 }}>
+                        <div role="img" aria-label={app.chartCaption + ": " + app.rows.map((r) => r.drug + " " + r.units.toLocaleString("en-US")).join(", ")} style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 176 }}>
                           {app.rows.map((r) => (
                             <div key={r.drug} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
                               <span style={{ fontSize: 16, lineHeight: "20px", fontWeight: 600, color: "#334155", fontVariantNumeric: "tabular-nums" }}>{r.units.toLocaleString("en-US")}</span>
-                              <span data-fin-bar className="bolt-anim" style={{ display: "block", flexShrink: 0, width: "100%", height: Math.round((r.units / maxUnits) * 84), borderRadius: "3px 3px 0 0", background: r.units === maxUnits ? MCK_BLUE : "#427FA1", transformOrigin: "center bottom", transform: barsOn ? "none" : "scaleY(0)", transition: `transform 320ms ${EOT_EASE}` }} />
+                              <span data-fin-bar className="bolt-anim" style={{ display: "block", flexShrink: 0, width: "100%", height: Math.round((r.units / maxUnits) * 136), borderRadius: "3px 3px 0 0", background: r.units === maxUnits ? MCK_BLUE : "#427FA1", transformOrigin: "center bottom", transform: barsOn ? "none" : "scaleY(0)", transition: `transform 320ms ${EOT_EASE}` }} />
                               <span style={{ fontSize: 16, lineHeight: "20px", color: "#475569", whiteSpace: "nowrap" }}>{r.drug}</span>
                             </div>
                           ))}
                         </div>
                       </div>
-                      <ul aria-label="Built in" style={{ listStyle: "none", margin: 0, padding: 0, flex: `0 0 ${wide ? 204 : 186}px`, display: "grid", gap: 6, justifyItems: "start", transition: `flex-basis 550ms ${EOT_EASE}` }} className="bolt-anim">
+                      <ul aria-label="Built in" style={{ listStyle: "none", margin: 0, padding: 0, flex: `0 0 ${wide ? 204 : 186}px`, display: "grid", gap: 10, justifyItems: "start", alignContent: "start", transition: `flex-basis 550ms ${EOT_EASE}` }} className="bolt-anim">
                         {app.layers.map((ly, i) => {
                           const on = e >= T.chipAt(i);
                           return (
@@ -2372,6 +2367,7 @@ function EotChanges() {
         <div style={{ height: 52, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
             <span aria-hidden="true" data-eot-week style={{ fontFamily: MONO, fontSize: 40, lineHeight: "48px", fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", minWidth: 236 }}>{"Week " + shownWeek}</span>
+            <span data-eot-illustrative style={{ fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 500, color: "#B8C8DA", border: "1px solid #B8C8DA66", borderRadius: 5, padding: "2px 8px", whiteSpace: "nowrap" }}>Illustrative</span>
             <span data-demo-control style={{ fontSize: 18, lineHeight: "24px", color: "#B8C8DA" }}>Drag the timeline to compare</span>
           </div>
           <BoltButton data-demo-control onClick={replay} style={{ background: "transparent", padding: "8px 14px" }}>
@@ -2435,7 +2431,6 @@ function EotChanges() {
             </div>
           </div>
         </div>
-        <p style={{ margin: "6px 0 0", textAlign: "right", fontSize: 16, lineHeight: "24px", color: "#B8C8DA" }}>{"Illustrative: approval about three months; six to seven months before development starts."}</p>
       </div>
       <div className="bolt-anim" style={{ flex: 1, minHeight: 0, margin: "16px 0 40px", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18, opacity: reveal >= 1 ? 1 : 0, transition: "opacity 240ms ease-out" }}>
         {eotOutcomes.map((o) => (
@@ -2473,76 +2468,70 @@ function EotValue() {
   const T = EOT_VALUE_T;
   const total = eotValueYears.reduce((t, y) => t + y.m, 0);
   const maxM = Math.max(...eotValueYears.map((y) => y.m));
-  const BAR_H = 200, BAR_W = 96, BAR_GAP = 22;
+  const BAR_H = 300, BAR_W = 76, BAR_GAP = 18;
   const grown = e >= T.bars;
   const k = Math.max(0, Math.min(1, (e - T.total) / T.totalMs));
   const count = Math.round(total * (1 - Math.pow(1 - k, 3)));
   // Illumination: rises with the count, peaks as it lands, settles to a resting level
   const glow = !EOT_VALUE_GLOW ? 0 : e <= T.total ? 0 : e < T.peak ? (e - T.total) / (T.peak - T.total) : e < T.rest ? 1 - 0.3 * ((e - T.peak) / (T.rest - T.peak)) : 0.7;
   const tr = (ms: number, delay = 0) => (reduced ? "none" : `opacity ${ms}ms ease-out ${delay}ms, transform ${ms}ms ${EOT_EASE} ${delay}ms`);
-  const panel: React.CSSProperties = { ...EOT_SURFACE, padding: "20px 24px", minWidth: 0, minHeight: 0 };
-  const lower: React.CSSProperties = { ...panel, position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" };
+  // Three panels share the row. Each heading sits at the top of its panel, so the three share one line; the content is centred in the space under it.
+  const panel: React.CSSProperties = { ...EOT_SURFACE, padding: "20px 24px", minWidth: 0, minHeight: 0, position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" };
   const mid: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" };
-  // Teams and scale panels: the heading stays 20px above its content and the pair is centred in the panel
-  const grouped: React.CSSProperties = { ...lower, justifyContent: "center", gap: 20 };
-  const head = (children: React.ReactNode) => <p style={{ margin: 0, fontSize: 24, fontWeight: 700, lineHeight: "30px", color: "#FFFFFF" }}>{children}</p>;
+  const head = (children: React.ReactNode) => <p data-eot-panel-head style={{ margin: 0, flexShrink: 0, fontSize: 28, fontWeight: 700, lineHeight: "34px", color: "#FFFFFF" }}>{children}</p>;
   const chipRows = [eotTeams.slice(0, 3), eotTeams.slice(3, 5), eotTeams.slice(5)];
   return (
     <div data-eot-value={e >= EOT_VALUE_END ? "done" : "running"} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 18 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
-        {eotValueCards.map((c) => (
-          <div key={c.head} data-eot-benefit style={{ ...panel, borderTop: `3px solid ${BOLT_COLOR}` }}>
-            <p style={{ margin: 0, fontSize: 28, fontWeight: 700, color: "#FFFFFF", lineHeight: "34px" }}>{c.head}</p>
-            <p style={{ margin: "8px 0 0", fontSize: 20, lineHeight: "28px", color: "#D0DAE6", textWrap: "balance" }}>{c.text}</p>
-          </div>
-        ))}
-      </div>
       <div data-eot-lower style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18 }}>
-        <div data-eot-chart style={lower}>
+        <div data-eot-chart style={panel}>
           {head("Planned value by year ($M)")}
           <div style={{ ...mid, alignItems: "center" }}>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 36 }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 24 }}>
               <div role="img" aria-label={eotValueYears.map((y) => y.fy + " $" + y.m + " million").join(", ")}>
-                <div data-eot-baseline style={{ display: "flex", alignItems: "flex-end", gap: BAR_GAP, padding: "0 14px", borderBottom: "2px solid #7F93AE" }}>
+                <div data-eot-baseline style={{ display: "flex", alignItems: "flex-end", gap: BAR_GAP, padding: "0 10px", borderBottom: "2px solid #7F93AE" }}>
                   {eotValueYears.map((y, i) => (
                     <div key={y.fy} data-eot-bar style={{ display: "flex", flexDirection: "column", alignItems: "center", width: BAR_W }}>
-                      <span data-eot-bar-value className="bolt-anim" style={{ fontSize: 28, fontWeight: 700, lineHeight: "34px", color: "#FFFFFF", fontVariantNumeric: "tabular-nums", marginBottom: 6, opacity: grown ? 1 : 0, transition: tr(T.barMs, i * T.barStagger) }}>{"$" + y.m}</span>
+                      <span data-eot-bar-value className="bolt-anim" style={{ fontSize: 36, fontWeight: 700, lineHeight: "42px", color: "#FFFFFF", fontVariantNumeric: "tabular-nums", marginBottom: 8, opacity: grown ? 1 : 0, transition: tr(T.barMs, i * T.barStagger) }}>{"$" + y.m}</span>
                       <span data-eot-bar-fill className="bolt-anim" style={{ display: "block", flexShrink: 0, width: "100%", height: Math.round((y.m / maxM) * BAR_H), boxSizing: "border-box", borderRadius: "6px 6px 0 0", background: y.planned ? "rgba(45,212,191,0.28)" : BOLT_COLOR, border: y.planned ? `2px dashed ${BOLT_COLOR}` : "none", borderBottom: "none", transformOrigin: "center bottom", transform: grown ? "none" : "scaleY(0)", transition: tr(T.barMs, i * T.barStagger) }} />
                     </div>
                   ))}
                 </div>
-                <div aria-hidden="true" style={{ display: "flex", gap: BAR_GAP, padding: "6px 14px 0" }}>
-                  {eotValueYears.map((y) => <span key={y.fy} style={{ width: BAR_W, textAlign: "center", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "#D0DAE6" }}>{y.fy}</span>)}
+                <div aria-hidden="true" style={{ display: "flex", gap: BAR_GAP, padding: "6px 10px 0" }}>
+                  {eotValueYears.map((y) => <span key={y.fy} style={{ width: BAR_W, textAlign: "center", fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#D0DAE6" }}>{y.fy}</span>)}
                 </div>
               </div>
-              <div style={{ position: "relative", paddingBottom: 34 }}>
-                {EOT_VALUE_GLOW && <span aria-hidden="true" data-eot-glow style={{ position: "absolute", left: "50%", top: "50%", width: 240, height: 170, margin: "-102px 0 0 -120px", background: "radial-gradient(ellipse at center, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0.05) 45%, transparent 75%)", opacity: glow, pointerEvents: "none" }} />}
+              <div style={{ position: "relative", paddingBottom: 36 }}>
+                {EOT_VALUE_GLOW && <span aria-hidden="true" data-eot-glow style={{ position: "absolute", left: "50%", top: "50%", width: 320, height: 238, margin: "-137px 0 0 -160px", background: "radial-gradient(ellipse at center, rgba(245,158,11,0.14) 0%, rgba(245,158,11,0.05) 45%, transparent 75%)", opacity: glow, pointerEvents: "none" }} />}
                 <span style={srOnly}>{"$" + total + "M AIM28 total"}</span>
-                <p aria-hidden="true" data-eot-total className="bolt-anim" style={{ position: "relative", margin: 0, minWidth: 190, fontSize: 80, fontWeight: 700, letterSpacing: -2, lineHeight: "84px", color: EOT_ORANGE, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>{"$" + count + "M"}</p>
-                <p aria-hidden="true" className="bolt-anim" style={{ position: "relative", margin: "4px 0 0", fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#FFFFFF", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>AIM28 total</p>
+                {/* the slot is sized by the final value, so the bars never move while the total counts */}
+                <p aria-hidden="true" className="bolt-anim" style={{ position: "relative", margin: 0, fontSize: 112, fontWeight: 700, letterSpacing: -2.8, lineHeight: "118px", color: EOT_ORANGE, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>
+                  <span style={{ visibility: "hidden" }}>{"$" + total + "M"}</span>
+                  <span data-eot-total style={{ position: "absolute", left: 0, top: 0 }}>{"$" + count + "M"}</span>
+                </p>
+                <p aria-hidden="true" data-eot-total-label className="bolt-anim" style={{ position: "relative", margin: "6px 0 0", fontSize: 26, lineHeight: "32px", fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap", opacity: e >= T.total ? 1 : 0, transition: reduced ? "none" : "opacity 160ms ease-out" }}>AIM28 total</p>
               </div>
             </div>
           </div>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: "22px", color: "#B8C8DA" }}>{EOT_VALUE_SOURCE}</p>
+          <p style={{ margin: 0, flexShrink: 0, fontSize: 16, lineHeight: "22px", color: "#B8C8DA" }}>{EOT_VALUE_SOURCE}</p>
         </div>
-        <div data-eot-group style={grouped}>
+        <div data-eot-group style={panel}>
           {head(<>{"7 teams already building, targeting "}<span style={{ whiteSpace: "nowrap" }}>20 live apps</span>{" by end of FY27"}</>)}
-          <div>
-            <div data-eot-chips className="bolt-anim" style={{ display: "grid", gap: 12, opacity: grown ? 1 : 0, transform: grown ? "none" : "translateY(6px)", transition: tr(220) }}>
+          <div style={mid}>
+            <div data-eot-chips className="bolt-anim" style={{ display: "grid", gap: 14, opacity: grown ? 1 : 0, transform: grown ? "none" : "translateY(6px)", transition: tr(220) }}>
               {chipRows.map((r, i) => (
                 <div key={i} data-eot-chiprow style={{ display: "flex", gap: 12 }}>
-                  {r.map((t) => <span key={t} data-eot-chip style={{ fontSize: 18, lineHeight: "24px", fontWeight: 600, color: "#FFFFFF", background: "#2DD4BF14", border: "1px solid #2DD4BF40", borderRadius: 8, padding: "8px 14px", whiteSpace: "nowrap" }}>{t}</span>)}
+                  {r.map((t) => <span key={t} data-eot-chip style={{ fontSize: 24, lineHeight: "30px", fontWeight: 600, color: "#FFFFFF", background: "#2DD4BF14", border: "1px solid #2DD4BF40", borderRadius: 8, padding: "10px 16px", whiteSpace: "nowrap" }}>{t}</span>)}
                 </div>
               ))}
             </div>
           </div>
         </div>
-        <div data-eot-group style={grouped}>
+        <div data-eot-group style={panel}>
           {head("What it takes to scale")}
-          <div><ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 18 }}>
+          <div style={mid}><ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 24 }}>
             {eotScaleNeeds.map((t) => (
-              <li key={t} data-eot-need style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 20, lineHeight: "28px", color: "#D0DAE6" }}>
-                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, marginTop: 10, borderRadius: "50%", background: BOLT_COLOR }} />
+              <li key={t} data-eot-need style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 24, lineHeight: "34px", color: "#D0DAE6" }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, marginTop: 13, borderRadius: "50%", background: BOLT_COLOR }} />
                 <span>{t}</span>
               </li>
             ))}
@@ -2575,7 +2564,6 @@ function EotScene({ id, open, onToggle, still = false }: { id: EotSceneId; open:
   if (id === "e-what") return (
     <div style={col}>
       <EotHeading eyebrow={"01 · What is Bolt?"} title="Bolt turns business ideas into governed software in weeks." />
-      <p className="bolt-anim" style={{ ...eotEnter(80), fontSize: 20, lineHeight: "28px", minHeight: 56, flexShrink: 0, color: "#D0DAE6", margin: "0 0 12px", maxWidth: 1260, textWrap: "balance" }}>{"Bolt is McKesson's own platform. Governed Provider Solutions data sits at the base, an AI build layer sits on top of it, and the business builds applications on both."}</p>
       <div className="bolt-anim" style={{ ...eotEnter(80), ...col }}><EotWhat /></div>
     </div>
   );
