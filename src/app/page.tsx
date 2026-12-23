@@ -1876,7 +1876,9 @@ const eotValueCards = [
   { head: "Faster innovation", text: "Business teams move from idea to working software in weeks, so more ideas get tested and fewer stall in a queue." },
   { head: "Enterprise scale", text: "Each new application reuses the same governed platform, data and controls, so the next one costs less to build." },
 ];
-const eotValueYears = [{ fy: "FY27", m: 16, planned: false }, { fy: "FY28", m: 21, planned: true }];
+// Planned value by year in $M, from the AIM28 dashboard (December 2026). The total and the bar heights are computed from these.
+const eotValueYears = [{ fy: "FY27", m: 5, planned: false }, { fy: "FY28", m: 11, planned: true }];
+const EOT_VALUE_SOURCE = "Source: AIM28 dashboard, December 2026.";
 const eotTeams = ["Strategy", "USON", "Generics", "Business Development", "GPO", "Biologics/MID", "Sales Operations"];
 const eotScaleNeeds = ["A larger bench of business-led builders", "Platform engineering and data capacity that keeps pace with demand", "A faster, standard path through governance to production"];
 
@@ -2521,7 +2523,7 @@ function EotValue() {
               </div>
             </div>
           </div>
-          <p style={{ margin: 0, fontSize: 16, lineHeight: "22px", color: "#B8C8DA" }}>{"Source: Strategy."}</p>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: "22px", color: "#B8C8DA" }}>{EOT_VALUE_SOURCE}</p>
         </div>
         <div data-eot-group style={grouped}>
           {head(<>{"7 teams already building, targeting "}<span style={{ whiteSpace: "nowrap" }}>20 live apps</span>{" by end of FY27"}</>)}
