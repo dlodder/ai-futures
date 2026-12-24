@@ -7173,6 +7173,223 @@ function RsbShip() {
   );
 }
 
+// r-next: where this is going. The three bodies are claims awaiting Dan's approval (spec 5), not sourced facts.
+const rsbNextCols: { label: string; head: string; body: string }[] = [
+  { label: "NOW · 2026", head: "Agents do multi-step work", body: "AI writes, tests and fixes software while a person reviews. At McKesson, business teams prototype on Bolt in weeks." },
+  { label: "NEXT 12–18 MONTHS · EXPECTED", head: "Teams of agents, people directing", body: "Several agents work in parallel on larger jobs. People set the direction and approve the result. The scarce skill becomes describing the problem clearly." },
+  { label: "3–5 YEARS · SPECULATION", head: "Software built to order", body: "Describe a need and get a governed tool the same day. This is a possibility, not a forecast." },
+];
+function RsbNext() {
+  // The rising line crosses the foot of the three cards: solid through now and next, dashed into the speculative column
+  const W = EOT_CANVAS_W - 96, H = 150;
+  const y = (x: number) => 124 - ((x - 60) / (W - 120)) * 100;
+  const xs = [W / 6, W / 2, (5 * W) / 6];
+  const split = W * 0.68;
+  return (
+    <div style={rsbCol}>
+      <div className="bolt-anim" data-eot-heading style={{ height: 112, flexShrink: 0, ...eotEnter(0) }}>
+        <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{rsbEyebrow("r-next", "Where this is going")}</p>
+        {/* the EotHeading block at 46px: this title is too long for one line at 56px */}
+        <h2 data-rsb-title style={{ margin: 0, fontSize: 46, lineHeight: "62px", fontWeight: 700, letterSpacing: -1, color: "#FFFFFF", whiteSpace: "nowrap" }}>{"The hard part is moving from writing software to deciding what to build."}</h2>
+      </div>
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 18, ...eotEnter(80) }}>
+        <p style={{ margin: 0, flexShrink: 0, fontSize: 22, lineHeight: "30px", color: "#D0DAE6" }}>{"Agent: AI that takes actions with tools to finish a task, instead of only answering a question."}</p>
+        <div style={{ position: "relative", flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
+          {rsbNextCols.map((c, i) => (
+            <div key={c.label} data-rsb-next-col style={{ ...EOT_SURFACE, borderStyle: i === 2 ? "dashed" : "solid", padding: "26px 28px" }}>
+              <p style={{ margin: 0, fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 1, color: i === 2 ? "#B8C8DA" : BOLT_COLOR }}>{c.label}</p>
+              <p style={{ margin: "14px 0 0", fontSize: 34, lineHeight: "42px", fontWeight: 700, letterSpacing: -0.4, color: "#FFFFFF" }}>{c.head}</p>
+              <p style={{ margin: "12px 0 0", fontSize: 22, lineHeight: "31px", color: "#D0DAE6" }}>{c.body}</p>
+            </div>
+          ))}
+          <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, bottom: 14, pointerEvents: "none" }}>
+            <path d={`M 60 ${y(60)} L ${split} ${y(split)}`} fill="none" stroke={BOLT_COLOR} strokeWidth={2.5} strokeLinecap="round" />
+            <path d={`M ${split} ${y(split)} L ${W - 60} ${y(W - 60)}`} fill="none" stroke={BOLT_COLOR} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="3 9" />
+            {xs.map((x, i) => <circle key={x} cx={x} cy={y(x)} r={7} fill={i === 2 ? "#0B1A33" : BOLT_COLOR} stroke={BOLT_COLOR} strokeWidth={2.5} />)}
+          </svg>
+        </div>
+        <EotBar tone="white" style={{ flexShrink: 0 }} text="When building gets cheap, what matters is choosing well and keeping it safe." />
+      </div>
+    </div>
+  );
+}
+
+// r-outside: six rows, the same concern outside a governed platform and on Bolt
+const rsbOutsideRows: [string, string][] = [
+  ["Runs on a laptop, or is emailed as a file", "Hosted in governed cloud environments, defined in code"],
+  ["Passwords and keys sit in files", "Secrets kept in a vault; a secret in code is a hard block"],
+  ["No login, or access by shared link", "One sign-in, permissions feature by feature, open links blocked"],
+  ["Built with real customer or patient data", "Built with synthetic data; real data only after Compliance clears it"],
+  ["Logic lives in a spreadsheet or one person's head", "Logic written in a spec, tested, and traceable to code"],
+  ["No review and no record of changes", "A reviewer gate and a record of every change"],
+];
+function RsbOutside() {
+  const cell: React.CSSProperties = { boxSizing: "border-box", minHeight: 0, display: "flex", alignItems: "center", padding: "0 26px", borderRadius: 12, fontSize: 25, lineHeight: "33px" };
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow("r-outside", "Outside Bolt, and on Bolt")} title="One governed path replaces one-off tools." />
+      <div style={{ ...rsbCol, gap: 12 }}>
+        <div className="bolt-anim" style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 18, ...eotEnter(80) }}>
+          <p style={{ margin: 0, padding: "0 26px", display: "flex", alignItems: "baseline", gap: 14 }}><span style={{ fontSize: 26, lineHeight: "34px", fontWeight: 700, color: "#D0DAE6" }}>{"Outside a governed platform"}</span><span style={{ fontSize: 18, lineHeight: "24px", color: "#B8C8DA" }}>{"Patterns seen in real project intakes"}</span></p>
+          <p style={{ margin: 0, padding: "0 26px", fontSize: 26, lineHeight: "34px", fontWeight: 700, color: BOLT_COLOR }}>{"On Bolt"}</p>
+        </div>
+        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateRows: `repeat(${rsbOutsideRows.length}, minmax(0, 1fr))`, gap: 10 }}>
+          {rsbOutsideRows.map(([outside, onBolt], i) => (
+            <div key={outside} data-rsb-outside-row style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 18, minHeight: 0 }}>
+              {/* rows arrive top to bottom, the left cell then the right; the last is still by about 1.4s */}
+              <div className="bolt-anim" style={{ ...cell, color: "#D0DAE6", background: "rgba(184,200,218,0.08)", border: "1px solid #B8C8DA33", ...eotEnter(160 + i * 180) }}>{outside}</div>
+              <div className="bolt-anim" style={{ ...cell, fontWeight: 600, color: "#FFFFFF", background: "rgba(45,212,191,0.1)", border: "1px solid rgba(45,212,191,0.4)", ...eotEnter(250 + i * 180) }}>{onBolt}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// r-path: six safeguards as lanes. One app tile passes through them once (about 2.4s), each lane lighting as the tile
+// reaches it; the tile comes to rest at the right with the scene's one orange outline. Motion off: all lit, tile at rest.
+const rsbPathLanes: { head: string; text: string }[] = [
+  { head: "A written spec", text: "Every app starts as a written description. AI generates the code from it; nobody patches code by hand." },
+  { head: "AI inside fixed limits", text: "AI works on one small feature at a time, inside hard size limits." },
+  { head: "Automated checks", text: "Eight automated gates check security, design and quality. Tests are written before the code." },
+  { head: "One sign-in", text: "Apps use the platform's sign-in and roles. They cannot build their own." },
+  { head: "Synthetic data", text: "Builders work with synthetic data. Real data enters only after Compliance clears it." },
+  { head: "A record of every change", text: "Each change is tied to a session, a reviewer and the spec." },
+];
+const RSB_PATH = { start: 500, ms: 2400, exit: 178, gap: 12, tile: 60, rail: 54 };
+function RsbPath({ still }: { still: boolean }) {
+  const reduced = useEotReduced() || still;
+  const [t, setT] = useState(reduced ? 1 : 0);
+  useEffect(() => {
+    if (reduced) { setT(1); return; }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.max(0, Math.min(1, (now - start - RSB_PATH.start) / RSB_PATH.ms));
+      setT(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    setT(0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+  const P = RSB_PATH, n = rsbPathLanes.length;
+  const W = EOT_CANVAS_W - 96;
+  const lanesW = W - P.exit - P.gap;
+  const laneW = (lanesW - (n - 1) * P.gap) / n;
+  const x0 = -P.tile, x1 = lanesW + P.gap + (P.exit - P.tile) / 2;
+  const x = x0 + (x1 - x0) * t;
+  const done = t >= 1;
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow("r-path", "The safe path")} title="Every app moves through the same six safeguards." />
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 14, ...eotEnter(80) }}>
+        <p style={{ margin: 0, flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6" }}>{"Like a distribution center: every product moves through the same receiving, checks and shipping lanes, whatever is in the box."}</p>
+        <div data-rsb-path={done ? "done" : "running"} style={{ position: "relative", flex: "1 1 0", minHeight: 0, display: "flex", gap: P.gap }}>
+          {rsbPathLanes.map((l, i) => {
+            const left = i * (laneW + P.gap);
+            const lit = reduced || x + P.tile / 2 >= left + laneW / 2;
+            return (
+              <div key={l.head} className="bolt-anim" data-rsb-lane={lit ? "lit" : "dim"} style={{ ...EOT_SURFACE, flex: `0 0 ${laneW}px`, minWidth: 0, padding: `${P.rail * 2 + 6}px 18px 20px`, borderColor: lit ? BOLT_COLOR : "#B8C8DA33", background: lit ? "rgba(45,212,191,0.1)" : "rgba(16,34,66,0.6)", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>
+                <p style={{ margin: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, color: BOLT_COLOR }}>{"0" + (i + 1)}</p>
+                <p style={{ margin: "6px 0 0", fontSize: 27, lineHeight: "33px", fontWeight: 700, color: "#FFFFFF" }}>{l.head}</p>
+                <p style={{ margin: "10px 0 0", fontSize: 21, lineHeight: "29px", color: "#D0DAE6" }}>{l.text}</p>
+              </div>
+            );
+          })}
+          {/* the rail the tile travels on, with one node per lane */}
+          <span aria-hidden="true" style={{ position: "absolute", left: 0, top: P.rail, width: x1 + P.tile / 2, borderTop: "2px dashed #B8C8DA55" }} />
+          {rsbPathLanes.map((l, i) => {
+            const cx = i * (laneW + P.gap) + laneW / 2;
+            const lit = reduced || x + P.tile / 2 >= cx;
+            return <span key={l.head} aria-hidden="true" className="bolt-anim" style={{ position: "absolute", left: cx - 9, top: P.rail - 8, width: 18, height: 18, boxSizing: "border-box", borderRadius: "50%", border: `2px solid ${lit ? BOLT_COLOR : "#B8C8DA"}`, background: lit ? BOLT_COLOR : "#0B1A33", transition: "background-color 200ms ease-out, border-color 200ms ease-out" }} />;
+          })}
+          <span data-rsb-tile aria-hidden="true" style={{ position: "absolute", left: 0, top: P.rail + 1 - P.tile / 2, width: P.tile, height: P.tile, boxSizing: "border-box", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", background: "#0F2A52", border: `3px solid ${done ? EOT_ORANGE : "#B8C8DA"}`, transform: `translateX(${x}px)`, opacity: Math.min(1, t * 12 + (reduced ? 1 : 0)), boxShadow: "0 4px 14px rgba(0,0,0,0.35)" }}><BoltGlyphIcon kind="app" size={32} color="#FFFFFF" /></span>
+          <p className="bolt-anim" data-rsb-governed style={{ position: "absolute", left: lanesW + P.gap, top: P.rail + P.tile / 2 + 12, width: P.exit, margin: 0, textAlign: "center", fontSize: 22, lineHeight: "28px", fontWeight: 700, color: "#FFFFFF", opacity: done ? 1 : 0, transition: "opacity 220ms ease-out" }}>{"Governed app"}</p>
+        </div>
+        <p data-rsb-data-strip style={{ margin: 0, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, height: 54, boxSizing: "border-box", borderRadius: 12, fontSize: 22, lineHeight: "28px", fontWeight: 600, color: "#FFFFFF", background: "rgba(52,211,153,0.12)", border: "1px solid rgba(52,211,153,0.5)" }}><BoltGlyphIcon kind="db" size={24} color="#34D399" />{"Bolt Data · one governed data layer under every app"}</p>
+      </div>
+    </div>
+  );
+}
+
+// r-status: what blocks today (the deck's only green) and what is being tightened
+const rsbBlocksToday = [
+  "Code that does not match its approved spec is blocked.",
+  "Every feature has hard size limits.",
+  "Raw database queries, secrets in code and unsafe page content are blocked.",
+  "Tests come first, with minimum coverage on every feature.",
+  "A builder's change needs a reviewer's approval and cannot go straight to staging or production.",
+  "An API with no permission check is blocked.",
+];
+const rsbTightening = [
+  "Enterprise sign-in with a second factor is built; password accounts are being retired.",
+  "Some checks still report instead of block; they are being made blocking.",
+  "Specs get locked before an app goes to pilot.",
+  "Audit logging is being extended to every feature.",
+  "Architecture and AI review board approvals, alerting, recovery tests and penetration tests.",
+];
+const RSB_GREEN = "#4ADE80";
+function RsbStatus() {
+  const check = <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 4 }}><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={RSB_GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  const ring = <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 4 }}><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8C8DA" strokeWidth="2.2" /></svg>;
+  const column = (head: string, sub: string | null, items: string[], glyph: React.ReactNode, kind: string) => (
+    <div data-rsb-status={kind} style={{ ...EOT_SURFACE, minWidth: 0, minHeight: 0, padding: "24px 28px", display: "flex", flexDirection: "column" }}>
+      <p style={{ margin: 0, flexShrink: 0, fontSize: 30, lineHeight: "38px", fontWeight: 700, color: "#FFFFFF" }}>{head}</p>
+      {sub && <p data-rsb-plan style={{ margin: "4px 0 0", flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#B8C8DA" }}>{sub}</p>}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
+        {items.map((t) => <li key={t} style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 24, lineHeight: "33px", color: "#E2EAF2" }}>{glyph}<span>{t}</span></li>)}
+      </ul>
+    </div>
+  );
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow("r-status", "Where it stands")} title="Built to be safe, and getting stricter." />
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 16, ...eotEnter(80) }}>
+        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18 }}>
+          {column("Blocks unsafe work today", null, rsbBlocksToday, check, "today")}
+          {column("Being tightened now", RSB_CONFIG.namePlan ? "Tracked in the CIO's 90-day plan" : null, rsbTightening, ring, "tightening")}
+        </div>
+        <p data-rsb-status-foot style={{ margin: 0, flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6" }}>{"No AI models run inside any Bolt app today."}</p>
+      </div>
+    </div>
+  );
+}
+
+// r-ask: the goal with the EOT deck's "what it takes to scale" lines (eotScaleNeeds), and the ask.
+// The contact line comes from NEXT_PUBLIC_RSB_CONTACT, set in Vercel; no address is written in this file.
+const RSB_CONTACT = process.env.NEXT_PUBLIC_RSB_CONTACT || "Email Dan Lodder";
+function RsbAsk() {
+  return (
+    <div style={rsbCol}>
+      <p className="bolt-anim" style={{ margin: "0 0 20px", flexShrink: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap", ...eotEnter(0) }}>{rsbEyebrow("r-ask", "What's next")}</p>
+      <div className="bolt-anim" style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", gap: 18, ...eotEnter(80) }}>
+        <div data-rsb-goal style={{ ...EOT_SURFACE, padding: "36px 44px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <p style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 24 }}>
+            <span style={{ fontSize: 232, lineHeight: "220px", fontWeight: 700, letterSpacing: -6, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums" }}>{"20"}</span>
+            <span style={{ fontSize: 44, lineHeight: "52px", fontWeight: 700, color: "#FFFFFF" }}>{"live apps by end of FY27"}</span>
+          </p>
+          <p style={{ margin: "36px 0 18px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.2, textTransform: "uppercase", color: "#B8C8DA" }}>{"What it takes to scale"}</p>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 18 }}>
+            {eotScaleNeeds.map((t) => (
+              <li key={t} style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 26, lineHeight: "35px", color: "#D0DAE6" }}>
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, marginTop: 14, borderRadius: "50%", background: BOLT_COLOR }} />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div data-rsb-ask style={{ boxSizing: "border-box", borderRadius: 12, border: `3px solid ${EOT_ORANGE}`, background: "rgba(16,34,66,0.6)", padding: "36px 44px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <p style={{ margin: 0, fontSize: 68, lineHeight: "76px", fontWeight: 700, letterSpacing: -1.4, color: "#FFFFFF", textWrap: "balance" }}>{"Who are the builders in your organization?"}</p>
+          <p style={{ margin: "28px 0 0", fontSize: 30, lineHeight: "42px", color: "#D0DAE6", textWrap: "balance" }}>{"Send me their names and we will bring them into the Bolt Community."}</p>
+          <p data-rsb-contact style={{ margin: "36px 0 0", fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF" }}>{RSB_CONTACT}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
   // r-what and r-changes are the EOT scenes with their EOT titles; only the eyebrow differs
@@ -7198,6 +7415,11 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   if (id === "r-nova") return <RsbProofApp id="nova" still={still} />;
   if (id === "r-title") return <RsbTitle />;
   if (id === "r-ship") return <RsbShip />;
+  if (id === "r-next") return <RsbNext />;
+  if (id === "r-outside") return <RsbOutside />;
+  if (id === "r-path") return <RsbPath still={still} />;
+  if (id === "r-status") return <RsbStatus />;
+  if (id === "r-ask") return <RsbAsk />;
   if (id === "r-engage") return <RsbEngage />;
   return (
     <div style={rsbCol}>
