@@ -6954,6 +6954,248 @@ function EotPage({ onNavigate }: { onNavigate: Navigate }) {
 }
 
 // ============================================================
+// READY, SET, BOLT deck (Jan 20 technology update): its own presenter, scenes and landing page.
+// It reuses the EOT canvas, heading, bar, stack and motion setting as they are and changes none of them.
+// ============================================================
+const RSB_NAME = "Ready, Set, Bolt";
+// namePlan: name the CIO's 90-day plan on the "being tightened" column. asOf: the date under the proof numbers.
+const RSB_CONFIG: { namePlan: boolean; asOf: string } = { namePlan: false, asOf: "Sep 22, 2026" };
+type RsbAct = "Ready" | "Set" | "Bolt";
+const rsbActs: RsbAct[] = ["Ready", "Set", "Bolt"];
+const rsbSceneIds = ["r-film-evo", "r-title", "r-ship", "r-next", "r-film-bolt", "r-what", "r-changes", "r-outside", "r-path", "r-status", "r-proof", "r-practice", "r-nova", "r-titan", "r-engage", "r-ask"] as const;
+type RsbSceneId = (typeof rsbSceneIds)[number];
+// Run of show, in the order of rsbSceneIds: act, landing-page label and planned time
+const rsbRunOfShow: { id: RsbSceneId; act: RsbAct; label: string; minutes: string }[] = [
+  { id: "r-film-evo", act: "Ready", label: "Film: Evolution of Technology", minutes: "1:45" },
+  { id: "r-title", act: "Ready", label: "Title", minutes: "0:15" },
+  { id: "r-ship", act: "Ready", label: "How long to ship a business app?", minutes: "0:45" },
+  { id: "r-next", act: "Ready", label: "Where technology is going", minutes: "1:30" },
+  { id: "r-film-bolt", act: "Set", label: "Film: Bolt", minutes: "2:00" },
+  { id: "r-what", act: "Set", label: "What is Bolt?", minutes: "2:00" },
+  { id: "r-changes", act: "Set", label: "What it changes", minutes: "2:00" },
+  { id: "r-outside", act: "Set", label: "Outside Bolt, and on Bolt", minutes: "2:30" },
+  { id: "r-path", act: "Set", label: "The safe path", minutes: "3:00" },
+  { id: "r-status", act: "Set", label: "What blocks today, what is tightening", minutes: "2:00" },
+  { id: "r-proof", act: "Bolt", label: "Proof in numbers", minutes: "1:00" },
+  { id: "r-practice", act: "Bolt", label: PRACTICE_NAME, minutes: "2:00" },
+  { id: "r-nova", act: "Bolt", label: "Nova", minutes: "2:00" },
+  { id: "r-titan", act: "Bolt", label: "Titan", minutes: "2:00" },
+  { id: "r-engage", act: "Bolt", label: "How to engage", minutes: "1:30" },
+  { id: "r-ask", act: "Bolt", label: "What's next, and the ask", minutes: "1:30" },
+];
+// Act marker: every scene's eyebrow starts with its act and number, for example "SET · 08 · Outside Bolt, and on Bolt"
+const rsbEyebrow = (id: RsbSceneId, text: string) => {
+  const i = rsbSceneIds.indexOf(id);
+  return `${rsbRunOfShow[i].act.toUpperCase()} · ${String(i + 1).padStart(2, "0")} · ${text}`;
+};
+const rsbCol: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
+
+function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
+  const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
+  return (
+    <div style={rsbCol} data-rsb-scene={id} data-rsb-still={still ? "" : undefined}>
+      <EotHeading eyebrow={rsbEyebrow(id, entry.label)} title={entry.label} />
+    </div>
+  );
+}
+
+// The presenter is a sibling of EotPresenter, not a mode of it: the EOT deck's presenter is left exactly as it was.
+// Same canvas, keys, spotlight, zoom, Esc, fullscreen and motion setting; three dot clusters; film keys on film scenes.
+function RsbPresenter({ onExit, start = 0 }: { onExit: () => void; start?: number }) {
+  const reduced = useEotReduced();
+  const [scene, setScene] = useState(start);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  const [spot, setSpot] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [mouse, setMouse] = useState({ x: -999, y: -999 });
+  const [origin, setOrigin] = useState("50% 50%");
+  const [idle, setIdle] = useState(false);
+  const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
+  const mouseRef = useRef<{ x: number; y: number } | null>(null);
+  const liveRef = useRef({ spot: false, zoom: false });
+  liveRef.current = { spot, zoom };
+  const lastDismiss = useRef(0);
+  const last = rsbSceneIds.length - 1;
+  const point = () => {
+    if (mouseRef.current) return mouseRef.current;
+    const r = stageRef.current?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
+  };
+  const originFor = (x: number, y: number) => {
+    const outer = stageRef.current, inner = zoomRef.current;
+    if (!outer || !inner) return "50% 50%";
+    const r = outer.getBoundingClientRect();
+    return `${x - r.left + outer.scrollLeft - inner.offsetLeft}px ${y - r.top + outer.scrollTop - inner.offsetTop}px`;
+  };
+  const onStageMove = (ev: React.MouseEvent) => {
+    mouseRef.current = { x: ev.clientX, y: ev.clientY };
+    if (liveRef.current.zoom) setOrigin(originFor(ev.clientX, ev.clientY));
+  };
+  const onMove = (ev: React.MouseEvent) => {
+    if (liveRef.current.spot && mouseRef.current) setMouse({ x: ev.clientX, y: ev.clientY });
+  };
+  // One dismiss path for Escape, the Esc button and a lost fullscreen: zoom first, then the deck
+  const exitRef = useRef(onExit);
+  exitRef.current = onExit;
+  const dismiss = React.useCallback(() => {
+    const now = performance.now();
+    if (now - lastDismiss.current < 250) return;
+    lastDismiss.current = now;
+    if (liveRef.current.zoom) setZoom(false);
+    else exitRef.current();
+  }, []);
+  useEffect(() => {
+    boxRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    const onFs = () => { if (!document.fullscreenElement) dismiss(); };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("fullscreenchange", onFs);
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    };
+  }, [dismiss]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const k = e.key;
+      const t = e.target instanceof Element ? e.target : null;
+      // A focused control keeps the keys it uses; the deck gets the rest
+      if (t?.closest('input[type="range"]') && (k.startsWith("Arrow") || k === "Home" || k === "End" || k === "PageUp" || k === "PageDown")) return;
+      if (t?.closest('[role="tab"]') && (k === "ArrowLeft" || k === "ArrowRight" || k === "Home" || k === "End")) return;
+      if (t?.closest('button, a[href], [role="tab"]') && (k === " " || k === "Enter")) return;
+      if (t?.closest("[data-eot-scroll]") && (k === "ArrowUp" || k === "ArrowDown" || k === "PageUp" || k === "PageDown" || k === "Home" || k === "End" || k === " ")) return;
+      const go = (to: (v: number) => number) => { e.preventDefault(); if (!e.repeat) setScene(to); };
+      // Film scenes: K plays or pauses (and replays a finished film). Space does the same until the film has ended,
+      // then advances like everywhere else, so a clicker's Space never restarts a film that has just finished.
+      const film = boxRef.current?.querySelector("video[data-rsb-film]") as HTMLVideoElement | null;
+      const toggleFilm = (v: HTMLVideoElement) => { e.preventDefault(); if (e.repeat) return; if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); };
+      if (film && (k === "k" || k === "K")) toggleFilm(film);
+      else if (film && k === " " && !film.ended) toggleFilm(film);
+      else if (k === "ArrowRight" || k === "PageDown" || k === " ") go((v) => Math.min(last, v + 1));
+      else if (k === "ArrowLeft" || k === "PageUp") go((v) => Math.max(0, v - 1));
+      else if (k === "Home") go(() => 0);
+      else if (k === "End") go(() => last);
+      else if (k === "l" || k === "L") { if (!e.repeat) { setMouse(point()); setSpot(true); } }
+      else if (k === "z" || k === "Z") { if (!e.repeat) { const pt = point(); setOrigin(originFor(pt.x, pt.y)); setZoom((z) => !z); } }
+      else if (k === "m" || k === "M") { if (!e.repeat) { const next: EotMotion = getEotMotion() === "on" ? "off" : "on"; setEotMotion(next); setToast((t) => ({ n: (t?.n ?? 0) + 1, text: next === "on" ? "Animations on" : "Animations off" })); } }
+      else if (k === "Escape") { e.preventDefault(); if (!e.repeat) dismiss(); }
+    };
+    const onUp = (e: KeyboardEvent) => { if (e.key === "l" || e.key === "L") setSpot(false); };
+    const onBlurWin = () => setSpot(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", onBlurWin);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); window.removeEventListener("blur", onBlurWin); };
+  }, [last, dismiss]);
+  useEffect(() => { setZoom(false); }, [scene]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+  useEffect(() => {
+    let id = 0;
+    const wake = () => { setIdle(false); window.clearTimeout(id); id = window.setTimeout(() => setIdle(true), 2000); };
+    wake();
+    window.addEventListener("mousemove", wake);
+    window.addEventListener("keydown", wake);
+    window.addEventListener("pointerdown", wake);
+    return () => { window.clearTimeout(id); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", wake); window.removeEventListener("pointerdown", wake); };
+  }, []);
+  const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", display: "flex", flexDirection: "column", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
+  const id = rsbSceneIds[scene];
+  const isFilm = id === "r-film-evo" || id === "r-film-bolt";
+  return (
+    <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={RSB_NAME + " presentation"} tabIndex={-1} data-rsb-presenter data-eot-motion={reduced ? "off" : "on"} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
+      <style>{EOT_CSS}</style>
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{RSB_NAME}</span>
+        <BoltButton onClick={() => dismiss()} aria-label={zoom ? "Leave zoom" : "Exit presentation"} style={{ background: "transparent", padding: "8px 12px" }}><span style={{ fontSize: 16, fontWeight: 500, color: "#B8C8DA" }}>Esc</span><BoltIcon kind="close" /></BoltButton>
+      </div>
+      <div ref={stageRef} data-eot-stage data-eot-zoom={zoom ? "on" : "off"} onMouseMove={onStageMove} style={{ position: "relative", flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <div ref={zoomRef} data-eot-zoomlayer style={{ position: "absolute", inset: 0, transform: zoom ? "scale(1.8)" : "none", transformOrigin: origin, transition: reduced ? "none" : "transform 0.35s cubic-bezier(.2,.7,.2,1)" }}>
+          <EotFitCanvas key={id}><RsbScene id={id} /></EotFitCanvas>
+        </div>
+      </div>
+      <div aria-hidden="true" data-eot-spot={spot ? "on" : "off"} style={{ position: "fixed", inset: 0, zIndex: 1001, pointerEvents: "none", opacity: spot ? 1 : 0, transition: reduced ? "none" : "opacity 0.2s ease", background: `radial-gradient(circle at ${mouse.x}px ${mouse.y}px, transparent 0, transparent 130px, rgba(2,6,16,0.86) 190px)` }} />
+      <div role="status" aria-live="polite" data-eot-toast style={{ position: "fixed", left: 0, right: 0, bottom: 84, zIndex: 1002, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+        {toast && <span style={{ padding: "10px 18px", borderRadius: 10, background: "#0F2A52", border: "1px solid #B8C8DA66", color: "#FFFFFF", fontSize: 18, lineHeight: "24px", fontWeight: 600, boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}>{toast.text}</span>}
+      </div>
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 32px 12px", gap: 16 }}>
+        <BoltButton onClick={() => setScene((v) => Math.max(0, v - 1))} disabled={scene === 0} aria-label="Previous scene" style={{ background: "transparent", opacity: scene === 0 ? 0.35 : 1, padding: "8px 12px" }}><span style={{ display: "inline-flex", transform: "rotate(180deg)" }}><BoltIcon kind="arrow" /></span></BoltButton>
+        <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+          {rsbRunOfShow.map((s, j) => (
+            // Three clusters: a 16px gap opens before the first scene of the second and third acts
+            <button key={s.id} type="button" data-rsb-dot data-rsb-act={s.act} aria-label={`Go to scene ${j + 1}: ${s.label}`} aria-current={j === scene ? "step" : undefined} onClick={() => setScene(j)} style={{ width: j === scene ? 40 : 22, height: 44, flexShrink: 0, marginLeft: j > 0 && rsbRunOfShow[j - 1].act !== s.act ? 16 : 0, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "none", padding: 0, background: "transparent", cursor: "pointer" }}>
+              <span style={{ display: "block", width: j === scene ? 30 : 10, height: 10, borderRadius: 5, background: j === scene ? BOLT_COLOR : "rgba(184,200,218,0.35)", transition: reduced ? "none" : "width 0.3s ease, background 0.3s ease" }} />
+            </button>
+          ))}
+          <span style={{ marginLeft: 12, fontSize: 16, color: "#B8C8DA", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{`${scene + 1} / ${rsbSceneIds.length}`}</span>
+          <span data-eot-hintline={idle ? "idle" : "awake"} style={{ marginLeft: 8, fontSize: 16, color: "#B8C8DA", opacity: idle ? 0 : 1, whiteSpace: "nowrap", transition: reduced ? "none" : "opacity 300ms ease-out" }}>{isFilm ? "· → next · Space or K play or pause · M animations" : "· ← → navigate · hold L spotlight · Z zoom · M animations"}</span>
+        </div>
+        <BoltButton onClick={() => setScene((v) => Math.min(last, v + 1))} disabled={scene === last} aria-label="Next scene" style={{ background: "transparent", opacity: scene === last ? 0.35 : 1, padding: "8px 12px" }}><BoltIcon kind="arrow" /></BoltButton>
+      </div>
+    </div>
+  );
+}
+
+function RsbPage({ onNavigate }: { onNavigate: Navigate }) {
+  const [presenting, setPresenting] = useState<number | null>(null);
+  const motion = useEotMotion();
+  const [motionFocus, setMotionFocus] = useState(false);
+  const sections = [{ id: "rsb-run", label: "Run of show" }, { id: "rsb-keys", label: "Controls" }];
+  return (
+    <SolPage id="rsb-page">
+      {presenting !== null && <RsbPresenter start={presenting} onExit={() => setPresenting(null)} />}
+      <SolHero eyebrow={"Decks · Technology update · Jan 20"} name={RSB_NAME} color={BOLT_COLOR}
+        line1="Software used to take years. Now it takes weeks, and it can be safe."
+        line2="Three acts for senior leaders: why now, how Bolt keeps building safe, and what is running today."
+        tiles={[{ head: "16 scenes", label: "About 28 minutes", sub: "" }, { head: "2 films", label: "Play inside the deck", sub: "" }, { head: "Keyboard", label: "Clicker-friendly", sub: "" }]}
+        sections={sections} />
+      <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 14 }}>
+        <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
+        <BoltButton className="bolt-pdf-link" data-rsb-pdf style={{ background: "transparent", fontSize: 18, padding: "12px 22px", marginLeft: 12 }}><span>{"Download PDF"}</span><BoltIcon kind="down" /></BoltButton>
+        <div data-eot-motion-toggle style={{ marginLeft: 24 }}>
+          <label style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 16, lineHeight: "22px", fontWeight: 600, color: "#FFFFFF" }}>
+            <input type="checkbox" role="switch" checked={motion === "on"} onChange={(ev) => setEotMotion(ev.target.checked ? "on" : "off")} onFocus={(ev) => setMotionFocus(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setMotionFocus(false)} aria-describedby="rsb-motion-help" style={srOnly} />
+            <span aria-hidden="true" style={{ position: "relative", flexShrink: 0, width: 40, height: 22, borderRadius: 11, background: motion === "on" ? BOLT_COLOR : "rgba(184,200,218,0.35)", outline: motionFocus ? "2px solid #FFFFFF" : "none", outlineOffset: 2 }}>
+              <span style={{ position: "absolute", top: 3, left: motion === "on" ? 21 : 3, width: 16, height: 16, borderRadius: "50%", background: motion === "on" ? "#0B1A33" : "#FFFFFF" }} />
+            </span>
+            <span>Play animations</span>
+          </label>
+          <p id="rsb-motion-help" style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: "#B8C8DA" }}>Turn off to show each scene in its finished state.</p>
+        </div>
+      </div>
+      <SolSection id="rsb-run" num="01" label="Run of show" title="Sixteen scenes, three acts" sub="Select a scene to start presenting from there." icon="list" color={BOLT_COLOR}>
+        {rsbActs.map((act) => (
+          <div key={act} data-rsb-act-group={act} style={{ marginBottom: 18 }}>
+            <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 13, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", color: BOLT_COLOR }}>{act}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
+              {rsbRunOfShow.map((s, i) => s.act !== act ? null : (
+                <button key={s.id} type="button" onClick={() => setPresenting(i)} style={{ fontFamily: "inherit", textAlign: "left", cursor: "pointer", borderRadius: 12, padding: "14px 16px", border: `1px solid ${BOLT_COLOR}55`, background: "rgba(16,34,66,0.6)", color: "#FFFFFF" }}>
+                  <span style={{ display: "flex", justifyContent: "space-between", gap: 12, fontFamily: MONO, fontSize: 13 }}><span style={{ color: BOLT_COLOR }}>{String(i + 1).padStart(2, "0")}</span><span style={{ color: "#B8C8DA" }}>{s.minutes}</span></span>
+                  <span style={{ display: "block", fontSize: 17, fontWeight: 700, marginTop: 4 }}>{s.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </SolSection>
+      <SolSection id="rsb-keys" num="02" label="Controls" title="Driving the deck" icon="sliders" color={BOLT_COLOR}>
+        <PresenterKeysGrid extra={[["M", "Animations on or off"], ["Space or K", "Play or pause, on a film scene"]]} />
+      </SolSection>
+    </SolPage>
+  );
+}
+
+// ============================================================
 // MAIN APP — TAB NAVIGATION
 // ============================================================
 
@@ -6981,6 +7223,7 @@ const navGroups = [
     { id: "framework", label: "Knowledge Levels", desc: "Five-level AI skills framework" },
   ]},
   { label: "Decks", items: [
+    { id: "rsb", label: "Ready, Set, Bolt", desc: "Technology update · Jan 20" },
     { id: "eot", label: "EOT \u00B7 AIM 28", desc: "Bolt update \u00B7 Jan 5" },
     { id: "acc", label: "Accelerate 2026", desc: "Presenter deck \u00B7 Nov 18" },
   ]},
@@ -6990,7 +7233,7 @@ const APP_CSS = `@keyframes fadeIn { from { opacity: 0; transform: translateY(12
 
 export default function App() {
   const [activePage, setActivePage] = useState("bolt");
-  useEffect(() => { if (typeof window === "undefined") return; if (window.location.hash.startsWith("#acc")) setActivePage("acc"); else if (window.location.hash.startsWith("#eot")) setActivePage("eot"); }, []);
+  useEffect(() => { if (typeof window === "undefined") return; if (window.location.hash.startsWith("#acc")) setActivePage("acc"); else if (window.location.hash.startsWith("#eot")) setActivePage("eot"); else if (window.location.hash.startsWith("#rsb")) setActivePage("rsb"); }, []);
   const navigate: Navigate = (id) => { setActivePage(id); setOpenMenu(null); if (typeof window !== "undefined") window.scrollTo(0, 0); };
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [printView, setPrintView] = useState<"bolt-paas" | "eot" | null>(null);
@@ -7092,6 +7335,7 @@ export default function App() {
         {activePage === "value" && <ValuePage onNavigate={navigate} />}
         {activePage === "timeline" && <TimelinePage onNavigate={navigate} />}
         {activePage === "framework" && <FrameworkPage onNavigate={navigate} />}
+        {activePage === "rsb" && <RsbPage onNavigate={navigate} />}
         {activePage === "eot" && <EotPage onNavigate={navigate} />}
         {activePage === "acc" && <AccPage onNavigate={navigate} />}
       </div>
