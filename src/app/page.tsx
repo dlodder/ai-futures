@@ -593,11 +593,12 @@ function BoltGlyphIcon({ kind, size = 22, color = BOLT_COLOR }: { kind: BoltGlyp
 // Print view of the Bolt PaaS presentation (?print=bolt-paas): renders every scene at its final state.
 const PRINT_PARAM = "bolt-paas";
 const EOT_PRINT_PARAM = "eot";
+const RSB_PRINT_PARAM = "rsb";
 // Which deck the print view was asked for. Any other value is ignored.
-const printDeck = (): "bolt-paas" | "eot" | null => {
+const printDeck = (): "bolt-paas" | "eot" | "rsb" | null => {
   if (typeof window === "undefined") return null;
   const v = new URLSearchParams(window.location.search).get("print");
-  return v === PRINT_PARAM ? "bolt-paas" : v === EOT_PRINT_PARAM ? "eot" : null;
+  return v === PRINT_PARAM ? "bolt-paas" : v === EOT_PRINT_PARAM ? "eot" : v === RSB_PRINT_PARAM ? "rsb" : null;
 };
 const isPrintView = () => printDeck() !== null;
 const prefersReducedMotion = () => typeof window !== "undefined" && (isPrintView() || (!!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches));
@@ -7713,6 +7714,36 @@ function RsbPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
   );
 }
 
+// Print view (?print=rsb): one 1920x1080 page per scene in its end state, at the deck's 1080p scale. Film scenes print their cue card.
+function RsbPrint() {
+  const month = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const s = (1920 - 2 * EOT_SIDE_CLEAR) / EOT_CANVAS_W;
+  const top = Math.round((1080 - EOT_CANVAS_H * s) / 2) + 12;
+  const shell: React.CSSProperties = { background: "radial-gradient(ellipse at 70% 20%, #12305A 0%, #0B1A33 55%, #071021 100%)", color: "#E2EAF2", fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif" };
+  const n = rsbRunOfShow.length;
+  return (
+    <div className="bolt-print">
+      <style>{BOLT_PRINT_CSS}</style>
+      <style>{EOT_CSS}</style>
+      <style>{RSB_CSS}</style>
+      <div className="bolt-print-toolbar">
+        <BoltButton onClick={() => window.print()} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR }}><span>Print / Save as PDF</span></BoltButton>
+        <span>In Chrome: Destination → Save as PDF. Margins and headers are set automatically.</span>
+      </div>
+      {rsbRunOfShow.map((pg, i) => (
+        <section key={pg.id} className="bolt-print-page" data-rsb-print-page={pg.id} aria-label={`Page ${i + 1} of ${n}: ${pg.label}`} style={shell}>
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
+          <span style={{ position: "absolute", left: 32, top: 32, display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{RSB_NAME}</span>
+          <div data-eot-canvas style={{ position: "absolute", left: EOT_SIDE_CLEAR, top, width: EOT_CANVAS_W, boxSizing: "border-box", padding: "0 48px", transform: `scale(${s})`, transformOrigin: "0 0" }}>
+            <div data-eot-content style={{ height: EOT_CANVAS_H, display: "flex", flexDirection: "column" }}><RsbScene id={pg.id} still /></div>
+          </div>
+          <div className="bolt-print-footer">{`McKesson Internal · ${RSB_NAME} · ${month} · ${i + 1} / ${n}`}</div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function RsbPage({ onNavigate }: { onNavigate: Navigate }) {
   const [presenting, setPresenting] = useState<number | null>(null);
   const motion = useEotMotion();
@@ -7728,7 +7759,7 @@ function RsbPage({ onNavigate }: { onNavigate: Navigate }) {
         sections={sections} />
       <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 14 }}>
         <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
-        <BoltButton className="bolt-pdf-link" data-rsb-pdf style={{ background: "transparent", fontSize: 18, padding: "12px 22px", marginLeft: 12 }}><span>{"Download PDF"}</span><BoltIcon kind="down" /></BoltButton>
+        <BoltButton className="bolt-pdf-link" data-rsb-pdf onClick={() => window.open(`${window.location.pathname}?print=${RSB_PRINT_PARAM}`, "_blank", "noopener")} style={{ background: "transparent", fontSize: 18, padding: "12px 22px", marginLeft: 12 }}><span>{"Download PDF"}</span><BoltIcon kind="down" /></BoltButton>
         <div data-eot-motion-toggle style={{ marginLeft: 24 }}>
           <label style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 16, lineHeight: "22px", fontWeight: 600, color: "#FFFFFF" }}>
             <input type="checkbox" role="switch" checked={motion === "on"} onChange={(ev) => setEotMotion(ev.target.checked ? "on" : "off")} onFocus={(ev) => setMotionFocus(ev.currentTarget.matches(":focus-visible"))} onBlur={() => setMotionFocus(false)} aria-describedby="rsb-motion-help" style={srOnly} />
@@ -7803,12 +7834,12 @@ export default function App() {
   useEffect(() => { if (typeof window === "undefined") return; if (window.location.hash.startsWith("#acc")) setActivePage("acc"); else if (window.location.hash.startsWith("#eot")) setActivePage("eot"); else if (window.location.hash.startsWith("#rsb")) setActivePage("rsb"); }, []);
   const navigate: Navigate = (id) => { setActivePage(id); setOpenMenu(null); if (typeof window !== "undefined") window.scrollTo(0, 0); };
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [printView, setPrintView] = useState<"bolt-paas" | "eot" | null>(null);
+  const [printView, setPrintView] = useState<"bolt-paas" | "eot" | "rsb" | null>(null);
   useEffect(() => { setPrintView(printDeck()); }, []);
   useEffect(() => {
     if (!printView) return;
     // Next's metadata title can be re-applied after mount; keep the print title (it names the saved PDF).
-    const TITLE = printView === "eot" ? "Bolt PaaS — EOT AIM 28" : "Bolt PaaS — Build + Data";
+    const TITLE = printView === "eot" ? "Bolt PaaS — EOT AIM 28" : printView === "rsb" ? RSB_NAME : "Bolt PaaS — Build + Data";
     const keepTitle = () => { if (document.title !== TITLE) document.title = TITLE; };
     keepTitle();
     const titleWatch = new MutationObserver(keepTitle);
@@ -7825,7 +7856,7 @@ export default function App() {
         <link href={FONT_LINK} rel="stylesheet" />
         <style>{APP_CSS}</style>
         <style>{BOLT_CSS}</style>
-        {printView === "eot" ? <EotPrint /> : <BoltPresenter deck="full" print onExit={() => undefined} onNavigate={navigate} />}
+        {printView === "eot" ? <EotPrint /> : printView === "rsb" ? <RsbPrint /> : <BoltPresenter deck="full" print onExit={() => undefined} onNavigate={navigate} />}
       </div>
     );
   }
