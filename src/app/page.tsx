@@ -6993,6 +6993,8 @@ const rsbEyebrow = (id: RsbSceneId, text: string) => {
 const rsbCol: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
 
 const RSB_CSS = `
+@keyframes rsbMark { from { background-color: transparent; color: inherit; } to { background-color: rgba(45,212,191,0.3); color: #FFFFFF; } }
+@keyframes rsbScan { from { top: -70px; } to { top: 100%; } }
 [data-eot-motion="off"] [data-rsb-engage] circle { display: none; }
 `;
 const rsbMonoTag = (text: string, color: string = BOLT_COLOR, border = "rgba(45,212,191,0.45)") => (
@@ -7390,6 +7392,81 @@ function RsbAsk() {
   );
 }
 
+// r-titan: the policy-change feed from the Accelerate deck (accTitanChanges), redrawn in the EOT canvas with internal copy.
+// It plays its two changes once on entry and then holds; motion off shows both finished rule cards. AccTitan is not used or edited.
+const RSB_TITAN_T = { start: 700, beat: 2600, mark: 450, row: 600, gap: 200 };
+function rsbMarkDoc(doc: string, hl: (string | null)[]) {
+  const hits = hl.map((h, i) => (h ? { i, at: doc.indexOf(h), len: h.length } : null)).filter((v): v is { i: number; at: number; len: number } => !!v && v.at >= 0).sort((a, b) => a.at - b.at);
+  const out: React.ReactNode[] = [];
+  let pos = 0;
+  hits.forEach((h) => {
+    if (h.at < pos) return;
+    out.push(doc.slice(pos, h.at));
+    out.push(<span key={h.i} className="bolt-anim" data-rsb-mark style={{ borderRadius: 4, backgroundColor: "rgba(45,212,191,0.3)", color: "#FFFFFF", animation: `rsbMark 300ms ease-out ${RSB_TITAN_T.mark + h.i * RSB_TITAN_T.gap}ms both` }}>{doc.slice(h.at, h.at + h.len)}</span>);
+    pos = h.at + h.len;
+  });
+  out.push(doc.slice(pos));
+  return out;
+}
+function RsbTitan({ still }: { still: boolean }) {
+  const reduced = useEotReduced() || still;
+  const n = accTitanChanges.length;
+  const [beat, setBeat] = useState(reduced ? n : 0);
+  useEffect(() => {
+    if (reduced) { setBeat(n); return; }
+    setBeat(0);
+    const ids = accTitanChanges.map((_, i) => window.setTimeout(() => setBeat(i + 1), RSB_TITAN_T.start + i * RSB_TITAN_T.beat));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [reduced, n]);
+  const cur = accTitanChanges[Math.min(Math.max(beat - 1, 0), n - 1)];
+  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 4 }}>{text}</span>;
+  const body: React.CSSProperties = { margin: 0, fontSize: 22, lineHeight: "31px", color: "#D0DAE6" };
+  const tick = <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={BOLT_COLOR} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow("r-titan", "AI inside the product")} title="Titan reads payer policies so changes are not missed." />
+      <div className="bolt-anim" data-rsb-titan={beat >= n ? "done" : "running"} style={{ ...rsbCol, gap: 16, ...eotEnter(80) }}>
+        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "380px minmax(0, 1.05fr) 40px minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", gap: 20 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 22, paddingTop: 4 }}>
+            <div>{rsbMonoTag("Payer policy · Not built on Bolt", "#D0DAE6", "#B8C8DA66")}</div>
+            <p style={body}>{label("The problem")}{"Payer drug policies were checked by hand each quarter, so mid-quarter changes were missed, causing denials and delays."}</p>
+            <p style={body}>{label("What it does")}{"Reads payer policy documents and turns each change into structured rules, linked to the source."}</p>
+          </div>
+          <div data-rsb-titan-doc style={{ ...EOT_SURFACE, position: "relative", overflow: "hidden", background: "#071226", padding: "22px 24px" }}>
+            <p style={{ margin: 0, fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: "#B8C8DA" }}>{"POLICY CHANGE DETECTED · " + cur.payer.toUpperCase()}</p>
+            <p key={cur.payer} className="bolt-anim" style={{ margin: "16px 0 0", fontFamily: MONO, fontSize: 22, lineHeight: "36px", color: "#E2EAF2", ...eotEnter(0) }}>{beat > 0 ? rsbMarkDoc(cur.doc, cur.hl) : cur.doc}</p>
+            {beat > 0 && !reduced && <span key={"scan" + beat} aria-hidden="true" className="bolt-anim" style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 70, background: "linear-gradient(transparent, rgba(45,212,191,0.28), transparent)", animation: "rsbScan 900ms ease-in-out 1 both" }} />}
+          </div>
+          <svg aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" style={{ alignSelf: "center" }}><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke={beat > 0 ? BOLT_COLOR : "#7F93AE"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div style={{ minHeight: 0, display: "grid", gridTemplateRows: `repeat(${n}, minmax(0, 1fr))`, gap: 16 }}>
+            {accTitanChanges.map((ch, i) => {
+              const on = i < beat;
+              return (
+                <div key={ch.payer} data-rsb-rule={on ? "done" : "waiting"} className="bolt-anim" style={{ ...EOT_SURFACE, padding: "18px 22px", borderColor: on ? BOLT_COLOR : "#B8C8DA33", background: on ? "rgba(45,212,191,0.08)" : "rgba(16,34,66,0.6)", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>
+                  <p style={{ margin: "0 0 8px", fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: on ? BOLT_COLOR : "#B8C8DA" }}>{"STRUCTURED RULE · " + ch.payer.toUpperCase()}</p>
+                  {on ? ch.rule.map(([k, v], j) => (
+                    <div key={k} className="bolt-anim" style={{ display: "grid", gridTemplateColumns: "190px minmax(0, 1fr)", gap: 12, alignItems: "baseline", padding: "7px 0", borderTop: j ? "1px solid #B8C8DA26" : "none", ...eotEnter(RSB_TITAN_T.row + j * RSB_TITAN_T.gap) }}>
+                      <span style={{ fontSize: 18, lineHeight: "26px", color: "#D0DAE6" }}>{k}</span>
+                      <span style={{ fontSize: 21, lineHeight: "28px", fontWeight: 700, color: "#FFFFFF" }}>{v}</span>
+                    </div>
+                  )) : <p style={{ margin: 0, fontSize: 20, lineHeight: "28px", color: "#B8C8DA" }}>{"Waiting for the next change…"}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 36 }}>
+          {accTitanChanges.map((ch, i) => (
+            <span key={ch.payer} className="bolt-anim" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 18, lineHeight: "24px", fontWeight: 600, padding: "5px 14px", borderRadius: 999, border: `1px solid ${i < beat ? BOLT_COLOR : "#B8C8DA66"}`, color: i < beat ? "#FFFFFF" : "#D0DAE6", background: i < beat ? "rgba(45,212,191,0.14)" : "transparent", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>{i < beat && tick}{ch.payer}</span>
+          ))}
+          <span style={{ flex: 1 }} />
+          <span data-rsb-fictional style={{ fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 0.4, color: "#B8C8DA" }}>{"Fictional payers · pre-built animation"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
   // r-what and r-changes are the EOT scenes with their EOT titles; only the eyebrow differs
@@ -7420,6 +7497,7 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   if (id === "r-path") return <RsbPath still={still} />;
   if (id === "r-status") return <RsbStatus />;
   if (id === "r-ask") return <RsbAsk />;
+  if (id === "r-titan") return <RsbTitan still={still} />;
   if (id === "r-engage") return <RsbEngage />;
   return (
     <div style={rsbCol}>
