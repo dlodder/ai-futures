@@ -7022,6 +7022,8 @@ function RsbProof() {
 
 // r-practice and r-nova: the open EOT proof card as a full scene (copy column on the left, live view on the right, no toggle).
 // The copy is eotProofCards as it stands; the tag gains "Built on Bolt" and Nova gains two lines.
+// The Nova panel is drawn this much larger so it fills the live-view column
+const RSB_NOVA_ZOOM = 1.25;
 const rsbNovaLines = ["One source of price for every Bolt app.", "Next: AI pricing recommendations. Planned, and subject to AI review board approval."];
 function RsbProofApp({ id, still }: { id: "nova" | "practice"; still: boolean }) {
   const card = eotProofCards.find((c) => c.id === id) ?? eotProofCards[0];
@@ -7049,7 +7051,7 @@ function RsbProofApp({ id, still }: { id: "nova" | "practice"; still: boolean })
               <EotScrollFrame label={card.name + " dashboard, scrollable"} still={still}><PracticeDashboard eot="open" /></EotScrollFrame>
             ) : (
               <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
-                <div style={{ width: "100%", borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66" }}><NovaBidPanel /></div>
+                <div style={{ width: "100%", zoom: RSB_NOVA_ZOOM, borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66" }}><NovaBidPanel /></div>
               </div>
             )}
           </div>
@@ -7144,20 +7146,20 @@ function RsbShip() {
         <EotHeading eyebrow={rsbEyebrow("r-ship", "The wait keeps shrinking")} title="How long to ship a business app?" />
         <span data-rsb-ship-tag style={{ position: "absolute", right: 0, top: 0, fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 1, color: "#D0DAE6", border: "1px solid #B8C8DA66", borderRadius: 6, padding: "3px 10px" }}>{RSB_SHIP_TAG}</span>
       </div>
-      <div className="bolt-anim" style={{ ...rsbCol, gap: 26, ...eotEnter(80) }}>
-        <div style={{ flexShrink: 0, display: "grid", gap: 14 }}>
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 22, ...eotEnter(80) }}>
+        <div style={{ flexShrink: 0, display: "grid", gap: 12 }}>
           {rsbShipEras.map((e, i) => {
             const last = i === rsbShipEras.length - 1;
             return (
-              <div key={e.era} data-rsb-era style={{ display: "grid", gridTemplateColumns: "330px minmax(0, 1fr)", gap: 24, alignItems: "center", height: 66 }}>
+              <div key={e.era} data-rsb-era style={{ display: "grid", gridTemplateColumns: "330px minmax(0, 1fr)", gap: 24, alignItems: "center", height: 78 }}>
                 <div>
-                  <p style={{ margin: 0, fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{e.era}</p>
-                  <p style={{ margin: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", color: "#B8C8DA", whiteSpace: "nowrap" }}>{e.years}</p>
+                  <p style={{ margin: 0, fontSize: 32, lineHeight: "40px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{e.era}</p>
+                  <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", color: "#B8C8DA", whiteSpace: "nowrap" }}>{e.years}</p>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                   {/* the bar's share of the track leaves room for the longest label beside the full-width bar */}
-                  <span aria-hidden="true" data-rsb-era-bar style={{ flexShrink: 0, height: 48, width: `calc((100% - 240px) * ${e.w / 100})`, minWidth: 24, borderRadius: 8, background: last ? EOT_ORANGE : "linear-gradient(90deg, #475569, #94A3B8)" }} />
-                  <span style={{ fontSize: 30, lineHeight: "38px", fontWeight: 700, color: last ? EOT_ORANGE : "#FFFFFF", whiteSpace: "nowrap" }}>{e.ship}</span>
+                  <span aria-hidden="true" data-rsb-era-bar style={{ flexShrink: 0, height: 58, width: `calc((100% - 240px) * ${e.w / 100})`, minWidth: 24, borderRadius: 8, background: last ? EOT_ORANGE : "linear-gradient(90deg, #475569, #94A3B8)" }} />
+                  <span style={{ fontSize: 34, lineHeight: "42px", fontWeight: 700, color: last ? EOT_ORANGE : "#FFFFFF", whiteSpace: "nowrap" }}>{e.ship}</span>
                 </div>
               </div>
             );
@@ -7165,9 +7167,9 @@ function RsbShip() {
         </div>
         <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18 }}>
           {rsbShipCards.map((c) => (
-            <div key={c.when} data-rsb-ship-card style={{ ...EOT_SURFACE, padding: "22px 24px" }}>
+            <div key={c.when} data-rsb-ship-card style={{ ...EOT_SURFACE, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
               <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 0.6, color: BOLT_COLOR }}>{c.when}</p>
-              <p style={{ margin: "10px 0 0", fontSize: 24, lineHeight: "33px", color: "#FFFFFF" }}>{c.text}</p>
+              <p style={{ margin: "8px 0 0", fontSize: 26, lineHeight: "35px", color: "#FFFFFF" }}>{c.text}</p>
             </div>
           ))}
         </div>
@@ -7200,9 +7202,9 @@ function RsbNext() {
         <div style={{ position: "relative", flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
           {rsbNextCols.map((c, i) => (
             <div key={c.label} data-rsb-next-col style={{ ...EOT_SURFACE, borderStyle: i === 2 ? "dashed" : "solid", padding: "26px 28px" }}>
-              <p style={{ margin: 0, fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 1, color: i === 2 ? "#B8C8DA" : BOLT_COLOR }}>{c.label}</p>
-              <p style={{ margin: "14px 0 0", fontSize: 34, lineHeight: "42px", fontWeight: 700, letterSpacing: -0.4, color: "#FFFFFF" }}>{c.head}</p>
-              <p style={{ margin: "12px 0 0", fontSize: 22, lineHeight: "31px", color: "#D0DAE6" }}>{c.body}</p>
+              <p style={{ margin: 0, fontFamily: MONO, fontSize: 19, lineHeight: "26px", fontWeight: 600, letterSpacing: 1, color: i === 2 ? "#B8C8DA" : BOLT_COLOR }}>{c.label}</p>
+              <p style={{ margin: "16px 0 0", fontSize: 40, lineHeight: "48px", fontWeight: 700, letterSpacing: -0.6, color: "#FFFFFF" }}>{c.head}</p>
+              <p style={{ margin: "16px 0 0", fontSize: 26, lineHeight: "37px", color: "#D0DAE6" }}>{c.body}</p>
             </div>
           ))}
           <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, bottom: 14, pointerEvents: "none" }}>
@@ -7227,7 +7229,7 @@ const rsbOutsideRows: [string, string][] = [
   ["No review and no record of changes", "A reviewer gate and a record of every change"],
 ];
 function RsbOutside() {
-  const cell: React.CSSProperties = { boxSizing: "border-box", minHeight: 0, display: "flex", alignItems: "center", padding: "0 26px", borderRadius: 12, fontSize: 25, lineHeight: "33px" };
+  const cell: React.CSSProperties = { boxSizing: "border-box", minHeight: 0, display: "flex", alignItems: "center", padding: "0 26px", borderRadius: 12, fontSize: 25, lineHeight: "33px", textWrap: "balance" };
   return (
     <div style={rsbCol}>
       <EotHeading eyebrow={rsbEyebrow("r-outside", "Outside Bolt, and on Bolt")} title="One governed path replaces one-off tools." />
@@ -7295,9 +7297,9 @@ function RsbPath({ still }: { still: boolean }) {
             const lit = reduced || x + P.tile / 2 >= left + laneW / 2;
             return (
               <div key={l.head} className="bolt-anim" data-rsb-lane={lit ? "lit" : "dim"} style={{ ...EOT_SURFACE, flex: `0 0 ${laneW}px`, minWidth: 0, padding: `${P.rail * 2 + 6}px 18px 20px`, borderColor: lit ? BOLT_COLOR : "#B8C8DA33", background: lit ? "rgba(45,212,191,0.1)" : "rgba(16,34,66,0.6)", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>
-                <p style={{ margin: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, color: BOLT_COLOR }}>{"0" + (i + 1)}</p>
-                <p style={{ margin: "6px 0 0", fontSize: 27, lineHeight: "33px", fontWeight: 700, color: "#FFFFFF" }}>{l.head}</p>
-                <p style={{ margin: "10px 0 0", fontSize: 21, lineHeight: "29px", color: "#D0DAE6" }}>{l.text}</p>
+                <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, color: BOLT_COLOR }}>{"0" + (i + 1)}</p>
+                <p style={{ margin: "8px 0 0", fontSize: 30, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF" }}>{l.head}</p>
+                <p style={{ margin: "14px 0 0", fontSize: 24, lineHeight: "34px", color: "#D0DAE6" }}>{l.text}</p>
               </div>
             );
           })}
@@ -7369,9 +7371,9 @@ function RsbAsk() {
       <p className="bolt-anim" style={{ margin: "0 0 20px", flexShrink: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap", ...eotEnter(0) }}>{rsbEyebrow("r-ask", "What's next")}</p>
       <div className="bolt-anim" style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", gap: 18, ...eotEnter(80) }}>
         <div data-rsb-goal style={{ ...EOT_SURFACE, padding: "36px 44px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <p style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 24 }}>
-            <span style={{ fontSize: 232, lineHeight: "220px", fontWeight: 700, letterSpacing: -6, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums" }}>{"20"}</span>
-            <span style={{ fontSize: 44, lineHeight: "52px", fontWeight: 700, color: "#FFFFFF" }}>{"live apps by end of FY27"}</span>
+          <p style={{ margin: 0 }}>
+            <span style={{ display: "block", fontSize: 232, lineHeight: "208px", fontWeight: 700, letterSpacing: -6, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums" }}>{"20"}</span>
+            <span style={{ display: "block", marginTop: 14, fontSize: 48, lineHeight: "56px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{"live apps by end of FY27"}</span>
           </p>
           <p style={{ margin: "36px 0 18px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.2, textTransform: "uppercase", color: "#B8C8DA" }}>{"What it takes to scale"}</p>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 18 }}>
@@ -7419,7 +7421,6 @@ function RsbTitan({ still }: { still: boolean }) {
     const ids = accTitanChanges.map((_, i) => window.setTimeout(() => setBeat(i + 1), RSB_TITAN_T.start + i * RSB_TITAN_T.beat));
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [reduced, n]);
-  const cur = accTitanChanges[Math.min(Math.max(beat - 1, 0), n - 1)];
   const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 4 }}>{text}</span>;
   const body: React.CSSProperties = { margin: 0, fontSize: 22, lineHeight: "31px", color: "#D0DAE6" };
   const tick = <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" style={{ flexShrink: 0 }}><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={BOLT_COLOR} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -7427,30 +7428,32 @@ function RsbTitan({ still }: { still: boolean }) {
     <div style={rsbCol}>
       <EotHeading eyebrow={rsbEyebrow("r-titan", "AI inside the product")} title="Titan reads payer policies so changes are not missed." />
       <div className="bolt-anim" data-rsb-titan={beat >= n ? "done" : "running"} style={{ ...rsbCol, gap: 16, ...eotEnter(80) }}>
-        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "380px minmax(0, 1.05fr) 40px minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", gap: 20 }}>
+        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "380px minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", gap: 20 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 22, paddingTop: 4 }}>
             <div>{rsbMonoTag("Payer policy · Not built on Bolt", "#D0DAE6", "#B8C8DA66")}</div>
             <p style={body}>{label("The problem")}{"Payer drug policies were checked by hand each quarter, so mid-quarter changes were missed, causing denials and delays."}</p>
             <p style={body}>{label("What it does")}{"Reads payer policy documents and turns each change into structured rules, linked to the source."}</p>
           </div>
-          <div data-rsb-titan-doc style={{ ...EOT_SURFACE, position: "relative", overflow: "hidden", background: "#071226", padding: "22px 24px" }}>
-            <p style={{ margin: 0, fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: "#B8C8DA" }}>{"POLICY CHANGE DETECTED · " + cur.payer.toUpperCase()}</p>
-            <p key={cur.payer} className="bolt-anim" style={{ margin: "16px 0 0", fontFamily: MONO, fontSize: 22, lineHeight: "36px", color: "#E2EAF2", ...eotEnter(0) }}>{beat > 0 ? rsbMarkDoc(cur.doc, cur.hl) : cur.doc}</p>
-            {beat > 0 && !reduced && <span key={"scan" + beat} aria-hidden="true" className="bolt-anim" style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 70, background: "linear-gradient(transparent, rgba(45,212,191,0.28), transparent)", animation: "rsbScan 900ms ease-in-out 1 both" }} />}
-          </div>
-          <svg aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" style={{ alignSelf: "center" }}><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke={beat > 0 ? BOLT_COLOR : "#7F93AE"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <div style={{ minHeight: 0, display: "grid", gridTemplateRows: `repeat(${n}, minmax(0, 1fr))`, gap: 16 }}>
             {accTitanChanges.map((ch, i) => {
               const on = i < beat;
               return (
-                <div key={ch.payer} data-rsb-rule={on ? "done" : "waiting"} className="bolt-anim" style={{ ...EOT_SURFACE, padding: "18px 22px", borderColor: on ? BOLT_COLOR : "#B8C8DA33", background: on ? "rgba(45,212,191,0.08)" : "rgba(16,34,66,0.6)", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>
-                  <p style={{ margin: "0 0 8px", fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: on ? BOLT_COLOR : "#B8C8DA" }}>{"STRUCTURED RULE · " + ch.payer.toUpperCase()}</p>
-                  {on ? ch.rule.map(([k, v], j) => (
-                    <div key={k} className="bolt-anim" style={{ display: "grid", gridTemplateColumns: "190px minmax(0, 1fr)", gap: 12, alignItems: "baseline", padding: "7px 0", borderTop: j ? "1px solid #B8C8DA26" : "none", ...eotEnter(RSB_TITAN_T.row + j * RSB_TITAN_T.gap) }}>
-                      <span style={{ fontSize: 18, lineHeight: "26px", color: "#D0DAE6" }}>{k}</span>
-                      <span style={{ fontSize: 21, lineHeight: "28px", fontWeight: 700, color: "#FFFFFF" }}>{v}</span>
-                    </div>
-                  )) : <p style={{ margin: 0, fontSize: 20, lineHeight: "28px", color: "#B8C8DA" }}>{"Waiting for the next change…"}</p>}
+                <div key={ch.payer} data-rsb-rule={on ? "done" : "waiting"} style={{ minHeight: 0, display: "grid", gridTemplateColumns: "minmax(0, 1.12fr) 40px minmax(0, 1fr)", gap: 16 }}>
+                  <div data-rsb-titan-doc className="bolt-anim" style={{ ...EOT_SURFACE, position: "relative", overflow: "hidden", background: "#071226", padding: "20px 24px", opacity: on || i === beat ? 1 : 0.45, transition: "opacity 200ms ease-out" }}>
+                    <p style={{ margin: 0, fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: on ? BOLT_COLOR : "#B8C8DA" }}>{(on ? "POLICY CHANGE DETECTED · " : "") + ch.payer.toUpperCase()}</p>
+                    <p style={{ margin: "14px 0 0", fontFamily: MONO, fontSize: 22, lineHeight: "36px", color: "#E2EAF2" }}>{on ? rsbMarkDoc(ch.doc, ch.hl) : ch.doc}</p>
+                    {on && !reduced && <span aria-hidden="true" className="bolt-anim" style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 70, background: "linear-gradient(transparent, rgba(45,212,191,0.28), transparent)", animation: "rsbScan 900ms ease-in-out 1 both" }} />}
+                  </div>
+                  <svg aria-hidden="true" focusable="false" width="40" height="40" viewBox="0 0 24 24" style={{ alignSelf: "center" }}><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke={on ? BOLT_COLOR : "#7F93AE"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <div className="bolt-anim" style={{ ...EOT_SURFACE, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center", borderColor: on ? BOLT_COLOR : "#B8C8DA33", background: on ? "rgba(45,212,191,0.08)" : "rgba(16,34,66,0.6)", transition: "border-color 200ms ease-out, background-color 200ms ease-out" }}>
+                    <p style={{ margin: "0 0 8px", fontFamily: MONO, fontSize: 17, lineHeight: "24px", fontWeight: 600, letterSpacing: 0.6, color: on ? BOLT_COLOR : "#B8C8DA" }}>{"STRUCTURED RULE"}</p>
+                    {on ? ch.rule.map(([k, v], j) => (
+                      <div key={k} className="bolt-anim" style={{ display: "grid", gridTemplateColumns: "190px minmax(0, 1fr)", gap: 12, alignItems: "baseline", padding: "9px 0", borderTop: j ? "1px solid #B8C8DA26" : "none", ...eotEnter(RSB_TITAN_T.row + j * RSB_TITAN_T.gap) }}>
+                        <span style={{ fontSize: 19, lineHeight: "27px", color: "#D0DAE6" }}>{k}</span>
+                        <span style={{ fontSize: 22, lineHeight: "29px", fontWeight: 700, color: "#FFFFFF" }}>{v}</span>
+                      </div>
+                    )) : <p style={{ margin: 0, fontSize: 20, lineHeight: "28px", color: "#B8C8DA" }}>{"Waiting for the next change…"}</p>}
+                  </div>
                 </div>
               );
             })}
