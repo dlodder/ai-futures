@@ -7467,8 +7467,67 @@ function RsbTitan({ still }: { still: boolean }) {
   );
 }
 
+// Film scenes. The files live in public/films. time is each file's real running time, shown on the cue card.
+const rsbFilms: Partial<Record<RsbSceneId, { src: string; title: string; time: string }>> = {
+  "r-film-evo": { src: "/films/evolution-of-technology.mp4", title: "Evolution of Technology", time: "1:46" },
+  "r-film-bolt": { src: "/films/bolt.mp4", title: "Bolt", time: "2:22" },
+};
+// Cue card: shown when the film file is missing or will not load, and as the film's print page, so AV can run the film from a local file.
+function RsbFilmCue({ id }: { id: RsbSceneId }) {
+  const film = rsbFilms[id];
+  if (!film) return null;
+  return (
+    <div data-rsb-film-cue style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ ...EOT_SURFACE, borderStyle: "dashed", borderColor: "#B8C8DA66", height: EOT_CANVAS_H - 40, aspectRatio: "16 / 9", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 48 }}>
+        <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR }}>{rsbEyebrow(id, "Film")}</p>
+        <p style={{ margin: "18px 0 0", fontSize: 88, lineHeight: "96px", fontWeight: 700, letterSpacing: -2, color: "#FFFFFF" }}>{film.title}</p>
+        <p style={{ margin: "18px 0 0", fontFamily: MONO, fontSize: 28, lineHeight: "36px", fontWeight: 600, color: "#D0DAE6" }}>{"Running time " + film.time}</p>
+        <p style={{ margin: "36px 0 0", fontSize: 30, lineHeight: "38px", fontWeight: 600, color: "#B8C8DA" }}>{"Film plays here"}</p>
+      </div>
+    </div>
+  );
+}
+// Plays on entering the scene, holds its last frame when it ends, and is paused and rewound on leaving.
+// If the browser refuses to start it, "Press Space to play" shows. The presenter's Space and K keys find the video by data-rsb-film.
+function RsbFilm({ id, still }: { id: RsbSceneId; still: boolean }) {
+  const film = rsbFilms[id];
+  const ref = useRef<HTMLVideoElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [cue, setCue] = useState(false);
+  const [state, setState] = useState<"idle" | "playing" | "paused" | "ended">("idle");
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.error) { setFailed(true); return; }
+    let live = true;
+    v.play().catch((err: unknown) => { if (live && err instanceof DOMException && err.name === "NotAllowedError") setCue(true); });
+    return () => { live = false; v.pause(); try { v.currentTime = 0; } catch { /* nothing loaded to rewind */ } };
+  }, []);
+  if (!film) return null;
+  if (still || failed) return <RsbFilmCue id={id} />;
+  return (
+    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div data-rsb-film-frame={state} style={{ position: "relative", height: EOT_CANVAS_H, aspectRatio: "16 / 9", borderRadius: 12, overflow: "hidden", background: "#000000" }}>
+        <video ref={ref} data-rsb-film src={film.src} preload="auto" playsInline aria-label={film.title + ", film"}
+          onError={() => setFailed(true)}
+          onPlay={() => { setCue(false); setState("playing"); }}
+          onPause={(ev) => setState(ev.currentTarget.ended ? "ended" : "paused")}
+          onEnded={() => { setState("ended"); setP(1); }}
+          onTimeUpdate={(ev) => { const v = ev.currentTarget; if (v.duration > 0) setP(Math.min(1, v.currentTime / v.duration)); }}
+          style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 4, background: "rgba(255,255,255,0.14)" }}>
+          <div className="bolt-anim" data-rsb-film-progress style={{ height: "100%", width: `${p * 100}%`, background: BOLT_COLOR, transition: "width 250ms linear" }} />
+        </div>
+        {cue && <p role="status" data-rsb-film-prompt style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", margin: 0, padding: "14px 26px", borderRadius: 12, background: "rgba(11,26,51,0.92)", border: "1px solid #B8C8DA66", fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{"Press Space to play"}</p>}
+      </div>
+    </div>
+  );
+}
+
 function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
+  if (id === "r-film-evo" || id === "r-film-bolt") return <RsbFilm id={id} still={still} />;
   // r-what and r-changes are the EOT scenes with their EOT titles; only the eyebrow differs
   if (id === "r-what") return (
     <div style={rsbCol}>
