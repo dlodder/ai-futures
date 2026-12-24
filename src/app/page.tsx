@@ -7076,6 +7076,103 @@ function RsbEngage() {
   );
 }
 
+// r-title: the three words arrive 350ms apart, then the stack assembles. Its still end state is the reference frame for the
+// opening film's end card, so the layout here is fixed: change it and the film's end card has to be matched again.
+const RSB_TITLE_T = { word0: 150, gap: 350, rest: 1100, stack: 1250 };
+function RsbTitle() {
+  const reduced = useEotReduced();
+  const [stack, setStack] = useState(reduced);
+  useEffect(() => {
+    if (reduced) { setStack(true); return; }
+    setStack(false);
+    const id = window.setTimeout(() => setStack(true), RSB_TITLE_T.stack);
+    return () => window.clearTimeout(id);
+  }, [reduced]);
+  const word = (text: string, i: number, color: string) => <span className="bolt-anim" data-rsb-word style={{ display: "block", color, ...eotEnter(RSB_TITLE_T.word0 + i * RSB_TITLE_T.gap, 300) }}>{text}</span>;
+  return (
+    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div data-rsb-opener style={{ width: "100%", display: "flex", gap: 64, alignItems: "center" }}>
+        <div style={{ flex: "1 1 0", minWidth: 0 }}>
+          <p className="bolt-anim" style={{ fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, margin: "0 0 18px", ...eotEnter(0) }}>{"Technology update · January 2027"}</p>
+          <h2 aria-label="Ready, Set, Bolt." style={{ fontSize: 128, lineHeight: "124px", fontWeight: 700, letterSpacing: -3, whiteSpace: "nowrap", margin: 0 }}>
+            {word("Ready,", 0, "#FFFFFF")}{word("Set,", 1, "#FFFFFF")}{word("Bolt.", 2, BOLT_COLOR)}
+          </h2>
+          <div className="bolt-anim" style={eotEnter(RSB_TITLE_T.rest)}>
+            <p style={{ fontSize: 30, lineHeight: "42px", color: "#D0DAE6", margin: "28px 0 0", maxWidth: 760, textWrap: "balance" }}>{"How Provider Solutions builds software in weeks, with safeguards built in."}</p>
+            <div style={{ marginTop: 40, display: "flex", alignItems: "stretch", gap: 20 }}>
+              <span aria-hidden="true" style={{ width: 4, borderRadius: 2, background: BOLT_COLOR }} />
+              <div>
+                <p style={{ margin: 0, fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF" }}>{"Dan Lodder"}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 22, lineHeight: "30px", color: "#FFFFFF" }}>{"Vice President, Provider Technology"}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 22, lineHeight: "30px", color: "#D0DAE6" }}>{"McKesson"}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-rsb-stack style={{ flex: "0 0 760px", aspectRatio: "326 / 266" }}>
+          {stack && <div className="bolt-anim" style={{ animation: "eotFade 220ms ease-out both" }}><EotStack width={760} assemble /></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// r-ship: "How long to ship a business app?", rebuilt in the EOT canvas and fully built on arrival.
+// Every string below was copied on Dec 24, 2026 from the standalone Accelerate deck (accelerate-2026, section 02).
+// This repo's accEras and accInflections are an older copy and are not used here.
+const rsbShipEras: { era: string; years: string; ship: string; w: number }[] = [
+  { era: "Mainframe", years: "1960s–80s", ship: "Years", w: 100 },
+  { era: "PC / client-server", years: "1980s–90s", ship: "12–18 months", w: 46 },
+  { era: "Web / SaaS", years: "2000s", ship: "Quarters", w: 24 },
+  { era: "Cloud / agile", years: "2010s", ship: "Months", w: 11 },
+  { era: "AI-assisted", years: "2023 → now", ship: "Days to weeks", w: 3.5 },
+];
+const rsbShipCards: { when: string; text: string }[] = [
+  { when: "Nov 2022", text: "ChatGPT puts conversational AI in everyone's hands." },
+  { when: "2022–24", text: "Coding assistants suggest code as developers type." },
+  { when: "2024", text: "Reasoning models work through a problem step by step before answering." },
+  { when: "2025–26", text: "Agents arrive: AI that takes actions to finish multi-step tasks, including writing and testing software." },
+];
+const RSB_SHIP_TAG = "ILLUSTRATIVE TIMINGS";
+function RsbShip() {
+  return (
+    <div style={rsbCol}>
+      <div style={{ position: "relative", flexShrink: 0 }}>
+        <EotHeading eyebrow={rsbEyebrow("r-ship", "The wait keeps shrinking")} title="How long to ship a business app?" />
+        <span data-rsb-ship-tag style={{ position: "absolute", right: 0, top: 0, fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 1, color: "#D0DAE6", border: "1px solid #B8C8DA66", borderRadius: 6, padding: "3px 10px" }}>{RSB_SHIP_TAG}</span>
+      </div>
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 26, ...eotEnter(80) }}>
+        <div style={{ flexShrink: 0, display: "grid", gap: 14 }}>
+          {rsbShipEras.map((e, i) => {
+            const last = i === rsbShipEras.length - 1;
+            return (
+              <div key={e.era} data-rsb-era style={{ display: "grid", gridTemplateColumns: "330px minmax(0, 1fr)", gap: 24, alignItems: "center", height: 66 }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{e.era}</p>
+                  <p style={{ margin: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", color: "#B8C8DA", whiteSpace: "nowrap" }}>{e.years}</p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                  {/* the bar's share of the track leaves room for the longest label beside the full-width bar */}
+                  <span aria-hidden="true" data-rsb-era-bar style={{ flexShrink: 0, height: 48, width: `calc((100% - 240px) * ${e.w / 100})`, minWidth: 24, borderRadius: 8, background: last ? EOT_ORANGE : "linear-gradient(90deg, #475569, #94A3B8)" }} />
+                  <span style={{ fontSize: 30, lineHeight: "38px", fontWeight: 700, color: last ? EOT_ORANGE : "#FFFFFF", whiteSpace: "nowrap" }}>{e.ship}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18 }}>
+          {rsbShipCards.map((c) => (
+            <div key={c.when} data-rsb-ship-card style={{ ...EOT_SURFACE, padding: "22px 24px" }}>
+              <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 0.6, color: BOLT_COLOR }}>{c.when}</p>
+              <p style={{ margin: "10px 0 0", fontSize: 24, lineHeight: "33px", color: "#FFFFFF" }}>{c.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
   // r-what and r-changes are the EOT scenes with their EOT titles; only the eyebrow differs
@@ -7099,6 +7196,8 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   );
   if (id === "r-practice") return <RsbProofApp id="practice" still={still} />;
   if (id === "r-nova") return <RsbProofApp id="nova" still={still} />;
+  if (id === "r-title") return <RsbTitle />;
+  if (id === "r-ship") return <RsbShip />;
   if (id === "r-engage") return <RsbEngage />;
   return (
     <div style={rsbCol}>
