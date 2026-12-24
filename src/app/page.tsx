@@ -3108,7 +3108,8 @@ function BoltStackDiagram({ onNavigate }: { onNavigate: Navigate }) {
 // Where partner work hands off to Bolt, in role columns (shared counts as half)
 const engBoundary = (cells: EngCell[]) => cells.reduce((n, c) => n + (c === "partner" ? 1 : c === "shared" ? 0.5 : 0), 0);
 
-function BoltEngagementMatrix({ compact = false }: { compact?: boolean }) {
+// scaled: set when the matrix sits inside a CSS-scaled canvas, so the handoff line is measured in layout pixels. Off by default.
+function BoltEngagementMatrix({ compact = false, scaled = false }: { compact?: boolean; scaled?: boolean }) {
   const [activeModel, setActiveModel] = useState<string | null>(null);
   const [scrollFocused, setScrollFocused] = useState(false);
   const [hoverRole, setHoverRole] = useState<number | null>(null);
@@ -3123,18 +3124,19 @@ function BoltEngagementMatrix({ compact = false }: { compact?: boolean }) {
     if (!wrap) return;
     const measure = () => {
       const wr = wrap.getBoundingClientRect();
+      const k = scaled && wrap.offsetWidth ? wr.width / wrap.offsetWidth : 1; // on-screen px per layout px
       const rows = rowRefs.current.map((r) => {
         if (!r) return { top: 0, bottom: 0 };
         const b = r.getBoundingClientRect();
-        return { top: b.top - wr.top, bottom: b.bottom - wr.top };
+        return { top: (b.top - wr.top) / k, bottom: (b.bottom - wr.top) / k };
       });
-      setGeo({ w: wr.width, h: wr.height, rows });
+      setGeo({ w: wr.width / k, h: wr.height / k, rows });
     };
     measure();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     ro?.observe(wrap);
     return () => ro?.disconnect();
-  }, [activeModel]);
+  }, [activeModel, scaled]);
   const handoffPath = (() => {
     if (!geo || geo.rows.length !== boltEngagementModels.length) return "";
     const x = (k: number) => geo.w * (0.24 + 0.135 * k);
@@ -6990,10 +6992,116 @@ const rsbEyebrow = (id: RsbSceneId, text: string) => {
 };
 const rsbCol: React.CSSProperties = { flex: 1, minHeight: 0, display: "flex", flexDirection: "column" };
 
+const RSB_CSS = `
+[data-eot-motion="off"] [data-rsb-engage] circle { display: none; }
+`;
+const rsbMonoTag = (text: string, color: string = BOLT_COLOR, border = "rgba(45,212,191,0.45)") => (
+  <span style={{ display: "inline-block", fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color, border: `1px solid ${border}`, borderRadius: 6, padding: "3px 10px" }}>{text}</span>
+);
+
+// r-proof: the EOT stat strip's values (eotProofStats) as three large tiles, with the as-of date and a closing bar
+function RsbProof() {
+  return (
+    <div className="bolt-anim" style={{ ...rsbCol, gap: 18, ...eotEnter(80) }}>
+      <p data-rsb-asof style={{ margin: 0, flexShrink: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.2, color: "#B8C8DA" }}>{"AS OF " + RSB_CONFIG.asOf.toUpperCase()}</p>
+      <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${eotProofStats.length}, minmax(0, 1fr))`, gap: 18 }}>
+        {eotProofStats.map((st) => (
+          <div key={st.label} data-rsb-stat style={{ ...EOT_SURFACE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 28px", textAlign: "center" }}>
+            <span style={{ fontSize: 208, lineHeight: "216px", fontWeight: 700, letterSpacing: -4, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.prefix + st.to}</span>
+            <span style={{ marginTop: 10, fontSize: 34, lineHeight: "42px", fontWeight: 600, color: "#FFFFFF" }}>{st.label}</span>
+          </div>
+        ))}
+      </div>
+      <EotBar style={{ flexShrink: 0 }} text="Nine applications in Provider Solutions: one example of how a business unit can do this inside McKesson's standards." />
+    </div>
+  );
+}
+
+// r-practice and r-nova: the open EOT proof card as a full scene (copy column on the left, live view on the right, no toggle).
+// The copy is eotProofCards as it stands; the tag gains "Built on Bolt" and Nova gains two lines.
+const rsbNovaLines = ["One source of price for every Bolt app.", "Next: AI pricing recommendations. Planned, and subject to AI review board approval."];
+function RsbProofApp({ id, still }: { id: "nova" | "practice"; still: boolean }) {
+  const card = eotProofCards.find((c) => c.id === id) ?? eotProofCards[0];
+  const seg = (s: EotSeg, i: number) => {
+    if (typeof s === "string") return <React.Fragment key={i}>{s}</React.Fragment>;
+    if (s.k === "nb") return <span key={i} style={{ whiteSpace: "nowrap" }}>{s.t}</span>;
+    return <span key={i} style={{ whiteSpace: "nowrap", fontSize: 22, fontWeight: 700, color: "#FFFFFF", borderRadius: 4, padding: s.k === "hl" ? "0 4px" : 0, background: s.k === "hl" ? "rgba(45,212,191,0.12)" : "transparent" }}>{s.t}</span>;
+  };
+  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 2 }}>{text}</span>;
+  const body: React.CSSProperties = { margin: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6" };
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow(id === "nova" ? "r-nova" : "r-practice", card.tag.split(" · ")[0])} title={card.name} />
+      <div className="bolt-anim" data-rsb-app={id} style={{ ...EOT_SURFACE, borderColor: BOLT_COLOR, flex: "1 1 0", minHeight: 0, padding: "20px 24px", display: "flex", gap: 24, ...eotEnter(80) }}>
+        <div style={{ flex: "0 0 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+          <div>{rsbMonoTag(card.tag + " · Built on Bolt")}</div>
+          <p style={body}>{label("What it does")}{card.what.map(seg)}</p>
+          <p style={body}>{label("Why it matters")}{card.why.map(seg)}</p>
+          {id === "nova" && rsbNovaLines.map((t) => <p key={t} style={{ margin: 0, fontSize: 19, lineHeight: "27px", color: "#FFFFFF", borderLeft: `3px solid ${BOLT_COLOR}`, paddingLeft: 12 }}>{t}</p>)}
+        </div>
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>{rsbMonoTag("Sample data", "#D0DAE6", "#B8C8DA66")}</div>
+          <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
+            {id === "practice" ? (
+              <EotScrollFrame label={card.name + " dashboard, scrollable"} still={still}><PracticeDashboard eot="open" /></EotScrollFrame>
+            ) : (
+              <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
+                <div style={{ width: "100%", borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66" }}><NovaBidPanel /></div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// r-engage: the engagement matrix, drawn larger so its smallest text clears the deck's 16px floor
+const RSB_ENGAGE_ZOOM = 1.2;
+function RsbEngage() {
+  return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow("r-engage", "How to engage")} title="Four ways to work with Bolt." />
+      <div className="bolt-anim" style={{ ...rsbCol, gap: 18, ...eotEnter(80) }}>
+        <div data-rsb-engage style={{ flex: "1 1 0", minHeight: 0, position: "relative" }}>
+          <div style={{ position: "absolute", left: 0, top: 0, width: (EOT_CANVAS_W - 96) / RSB_ENGAGE_ZOOM, transform: `scale(${RSB_ENGAGE_ZOOM})`, transformOrigin: "0 0" }}><BoltEngagementMatrix compact scaled /></div>
+        </div>
+        <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 18 }}>
+          {["No chargeback to build.", "Build around the customer, not the org chart."].map((t) => (
+            <p key={t} data-rsb-engage-line style={{ margin: 0, padding: "12px 24px", borderRadius: 12, fontSize: 26, lineHeight: "34px", fontWeight: 700, color: "#FFFFFF", background: "#0F2A52", border: "1px solid #B8C8DA33", borderLeft: `4px solid ${BOLT_COLOR}` }}>{t}</p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   const entry = rsbRunOfShow[rsbSceneIds.indexOf(id)];
+  // r-what and r-changes are the EOT scenes with their EOT titles; only the eyebrow differs
+  if (id === "r-what") return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow(id, "What is Bolt?")} title="Bolt turns business ideas into governed software in weeks." />
+      <div className="bolt-anim" style={{ ...eotEnter(80), ...rsbCol }}><EotWhat /></div>
+    </div>
+  );
+  if (id === "r-changes") return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow(id, "What it changes")} title="From months in a queue to a prototype in 2–4 weeks" />
+      <div className="bolt-anim" style={{ ...eotEnter(80), ...rsbCol }}><EotChanges /></div>
+    </div>
+  );
+  if (id === "r-proof") return (
+    <div style={rsbCol}>
+      <EotHeading eyebrow={rsbEyebrow(id, "Proof")} title="What is running today." />
+      <RsbProof />
+    </div>
+  );
+  if (id === "r-practice") return <RsbProofApp id="practice" still={still} />;
+  if (id === "r-nova") return <RsbProofApp id="nova" still={still} />;
+  if (id === "r-engage") return <RsbEngage />;
   return (
-    <div style={rsbCol} data-rsb-scene={id} data-rsb-still={still ? "" : undefined}>
+    <div style={rsbCol}>
       <EotHeading eyebrow={rsbEyebrow(id, entry.label)} title={entry.label} />
     </div>
   );
@@ -7114,6 +7222,7 @@ function RsbPresenter({ onExit, start = 0 }: { onExit: () => void; start?: numbe
   return (
     <div ref={boxRef} onMouseMove={onMove} role="dialog" aria-modal="true" aria-label={RSB_NAME + " presentation"} tabIndex={-1} data-rsb-presenter data-eot-motion={reduced ? "off" : "on"} style={{ position: "fixed", inset: 0, zIndex: 1000, ...shell, outline: "none" }}>
       <style>{EOT_CSS}</style>
+      <style>{RSB_CSS}</style>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", backgroundImage: "radial-gradient(rgba(184,200,218,0.14) 1px, transparent 1.2px)", backgroundSize: "26px 26px", WebkitMaskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)", maskImage: "radial-gradient(ellipse at 75% 25%, black 0%, transparent 70%)" }} />
       <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 32px" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 16, fontWeight: 600, color: "#B8C8DA" }}><BoltGlyphIcon kind="bolt" size={20} />{RSB_NAME}</span>
