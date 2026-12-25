@@ -7112,6 +7112,89 @@ function RsbProofApp({ id, still }: { id: "nova" | "practice"; still: boolean })
   );
 }
 
+// v1.1: a product scene in the look of the Accelerate deck's PracticeEdge slide, re-drawn in the EOT canvas: header row
+// (product dot, name, status pill, tags), the problem and what it does in two columns, four metric cards, a "coming"
+// line with the data note, and one bold closing line. AccPractice and AccHeader are the reference and are not used here.
+// Builds on entry: the header and the two text columns are there from the first frame; the cards rise in 120ms apart,
+// each card's figure builds (see the scene), and the coming line and the closing line arrive last.
+const RSB_APP_T = { card0: 150, cardGap: 120, cardMs: 300, countMs: 800, coming: 2150, closing: 2350, lateMs: 300 };
+const rsbSegText = (segs: EotSeg[]) => segs.map((x) => (typeof x === "string" ? x : x.t)).join("");
+type RsbAppCard = { title: string; tells: string; body: React.ReactNode };
+function RsbAppScene({ id, eyebrow, name, status, color, split, problem, does, who, cards, coming, note, closing }: { id: "practice" | "nova"; eyebrow: string; name: string; status: string; color: string; split: [number, number]; problem: string; does: string; who: string; cards: RsbAppCard[]; coming: string; note: string; closing: string }) {
+  const T = RSB_APP_T;
+  const sc = accStatusColor(status);
+  const label = (text: string, c: string) => <strong style={{ display: "block", fontFamily: MONO, fontSize: 19, lineHeight: "26px", fontWeight: 700, letterSpacing: 1, color: c }}>{text}</strong>;
+  const body: React.CSSProperties = { margin: 0, fontSize: 26, lineHeight: "35px", color: "#E2EAF2" };
+  return (
+    <div data-rsb-app={id} style={rsbCol}>
+      <div data-eot-heading style={{ height: 112, flexShrink: 0 }}>
+        <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{eyebrow}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 18, height: 62 }}>
+          <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: 16, fontSize: 56, lineHeight: "62px", fontWeight: 700, letterSpacing: -1, color: "#FFFFFF", whiteSpace: "nowrap" }}><span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: "50%", background: color }} />{name}</h2>
+          <span data-rsb-app-pill style={{ display: "inline-flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 700, color: sc, border: `2px solid ${sc}`, background: `${sc}1F`, borderRadius: 8, padding: "4px 14px" }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", background: sc }} />{status}</span>
+          <span style={{ fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 700, letterSpacing: 1, color: "#E2EAF2", border: "2px solid #B8C8DA99", borderRadius: 6, padding: "4px 12px" }}>{"BUILT ON BOLT"}</span>
+          <span style={{ flex: 1 }} />
+          <span style={{ fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 700, letterSpacing: 1, color: "#BFDBFE", border: "2px solid #93C5FD", borderRadius: 6, padding: "4px 12px" }}>{"ILLUSTRATIVE DATA"}</span>
+        </div>
+      </div>
+      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: `minmax(0, ${split[0]}fr) minmax(0, ${split[1]}fr)`, gap: 28, marginTop: 6 }}>
+        <p style={body}>{label("THE PROBLEM", "#FCA5A5")}{problem}</p>
+        <p style={body}>{label("WHAT IT DOES", color)}{does}</p>
+      </div>
+      <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))`, gridTemplateRows: "minmax(0, 1fr)", gap: 18, marginTop: 20 }}>
+        {cards.map((cd, i) => (
+          <div key={cd.title} data-rsb-app-card className="bolt-anim" style={{ boxSizing: "border-box", minWidth: 0, borderRadius: 16, padding: "18px 20px", border: `2px solid ${color}77`, background: "rgba(16,34,66,0.75)", display: "grid", gridTemplateRows: "auto 216px minmax(0, 1fr)", ...rsbPlay("rsbRise", T.card0 + i * T.cardGap, T.cardMs) }}>
+            <p style={{ margin: 0, fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF" }}>{cd.title}</p>
+            <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>{cd.body}</div>
+            <p style={{ margin: 0, fontSize: 22, lineHeight: "30px", color: "#E2EAF2", alignSelf: "start" }}><strong style={{ color }}>{`What this tells ${who}: `}</strong>{cd.tells}</p>
+          </div>
+        ))}
+      </div>
+      <div className="bolt-anim" data-rsb-app-coming style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 18, marginTop: 16, ...rsbPlay("rsbRise", T.coming, T.lateMs) }}>
+        <span style={{ fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 700, color: "#E2EAF2", border: "2px solid #E2EAF2", borderRadius: 8, padding: "4px 12px" }}>{"COMING"}</span>
+        <span style={{ fontSize: 26, lineHeight: "34px", color: "#FFFFFF" }}>{coming}</span>
+        <span style={{ flex: 1 }} />
+        <span style={{ fontSize: 19, lineHeight: "26px", color: "#E2EAF2", whiteSpace: "nowrap" }}>{note}</span>
+      </div>
+      <p className="bolt-anim" data-rsb-app-closing style={{ flexShrink: 0, margin: "12px 0 0", fontSize: 28, lineHeight: "36px", fontWeight: 600, color: "#FFFFFF", ...rsbPlay("rsbRise", T.closing, T.lateMs) }}>{closing}</p>
+    </div>
+  );
+}
+const rsbAppBig = (v: React.ReactNode, unit?: string) => <p style={{ margin: 0, fontFamily: MONO, fontSize: 88, lineHeight: "88px", fontWeight: 700, color: "#FFFFFF", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{v}{unit && <span style={{ fontSize: 34 }}>{unit}</span>}</p>;
+const rsbWhole = (n: number) => String(Math.round(n));
+
+// r-practice: the Accelerate deck's PracticeEdge slide with its coral colour and its figures, worded for an internal room.
+// The bars grow one by one (the coral bar last), the three numbers count up and the inventory marker slides to 18.
+const RSB_PRACTICE_T = { bar0: 500, barGap: 180, barMs: 450, barLabel: 220, count: [700, 850, 1000], markerMs: 900 };
+const rsbPracticeTrend = [38, 44, 51, 57];
+function RsbPractice() {
+  const c = ACC_PRODUCT_COLORS.practice;
+  const T = RSB_PRACTICE_T;
+  const card = eotProofCards.find((x) => x.id === "practice") ?? eotProofCards[0];
+  const count = (to: number, i: number) => <RsbCount to={to} delay={T.count[i]} ms={RSB_APP_T.countMs} fmt={rsbWhole} />;
+  const cards: RsbAppCard[] = [
+    { title: "Biosimilar adoption", tells: "How much of its eligible volume has moved to lower-cost biosimilars.", body: (
+      <svg viewBox="0 0 300 170" width="100%" height="100%" aria-hidden="true">{rsbPracticeTrend.map((v, i) => <g key={i}><rect className="bolt-anim" style={{ transformBox: "fill-box", transformOrigin: "bottom", ...rsbPlay("rsbGrowY", T.bar0 + i * T.barGap, T.barMs) }} x={20 + i * 70} y={160 - v * 2.2} width="44" height={v * 2.2} rx="6" fill={i === rsbPracticeTrend.length - 1 ? c : "#64748B"} /><text className="bolt-anim" style={rsbPlay("eotFade", T.bar0 + i * T.barGap + T.barLabel, 240)} x={42 + i * 70} y={150 - v * 2.2} textAnchor="middle" fontSize="20" fontWeight="700" fill="#FFFFFF">{v + "%"}</text></g>)}</svg>
+    ) },
+    { title: "GPO rebate", tells: "Rebates its group purchasing organization (GPO) membership returned this quarter.", body: rsbAppBig(<>{"$"}{count(120, 0)}{"K"}</>) },
+    { title: "MID performance", tells: "How much is filled by its medically integrated dispensing (MID) pharmacy, the one inside the practice.", body: rsbAppBig(<>{count(78, 1)}{"%"}</>) },
+    { title: "Days of inventory", tells: "Whether stock on the shelf matches what it uses; target 14–21 days.", body: (
+      <div style={{ width: "100%" }}>
+        {rsbAppBig(count(18, 2), " days")}
+        <div style={{ position: "relative", height: 14, borderRadius: 7, background: "rgba(226,234,242,0.15)", marginTop: 26 }}>
+          <span style={{ position: "absolute", top: 0, bottom: 0, left: `${(14 / 30) * 100}%`, width: `${(7 / 30) * 100}%`, borderRadius: 7, background: `${c}88` }} />
+          <span className="bolt-anim" data-rsb-marker style={{ position: "absolute", top: -9, width: 6, height: 32, marginLeft: -3, borderRadius: 3, background: "#FFFFFF", left: `${(18 / 30) * 100}%`, ...rsbPlay("rsbSlide", T.count[2], T.markerMs) }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 18, lineHeight: "24px", color: "#E2EAF2" }}><span>{"0"}</span><span>{"Target 14–21"}</span><span>{"30"}</span></div>
+      </div>
+    ) },
+  ];
+  return <RsbAppScene id="practice" eyebrow={rsbEyebrow("r-practice", "Customer engagement")} name={card.name} status={card.tag.split(" · ")[1]} color={c} split={[2, 3]} who="the practice" cards={cards}
+    problem="The quarterly business review (QBR) is a static slide deck, out of date the day after it's presented."
+    does="One live view of the partnership: purchasing, rebates and inventory, pulled automatically from eight to ten back-end systems. The rep presents it each quarter, and the practice can open it any day in between."
+    coming="Asking questions about the data in plain English" note="Synthetic, rounded figures · most recent quarter" closing={rsbSegText(card.why)} />;
+}
+
 // r-engage: the engagement matrix, drawn larger so its smallest text clears the deck's 16px floor
 const RSB_ENGAGE_ZOOM = 1.2;
 function RsbEngage() {
@@ -7628,7 +7711,7 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
       <RsbProof />
     </div>
   );
-  if (id === "r-practice") return <RsbProofApp id="practice" still={still} />;
+  if (id === "r-practice") return <RsbPractice />;
   if (id === "r-nova") return <RsbProofApp id="nova" still={still} />;
   if (id === "r-title") return <RsbTitle />;
   if (id === "r-ship") return <RsbShip />;
