@@ -7071,47 +7071,6 @@ function RsbProof() {
   );
 }
 
-// r-practice and r-nova: the open EOT proof card as a full scene (copy column on the left, live view on the right, no toggle).
-// The copy is eotProofCards as it stands; the tag gains "Built on Bolt" and Nova gains two lines.
-// The Nova panel is drawn this much larger so it fills the live-view column
-const RSB_NOVA_ZOOM = 1.25;
-const rsbNovaLines = ["One source of price for every Bolt app.", "Next: AI pricing recommendations. Planned, and subject to AI review board approval."];
-function RsbProofApp({ id, still }: { id: "nova" | "practice"; still: boolean }) {
-  const card = eotProofCards.find((c) => c.id === id) ?? eotProofCards[0];
-  const seg = (s: EotSeg, i: number) => {
-    if (typeof s === "string") return <React.Fragment key={i}>{s}</React.Fragment>;
-    if (s.k === "nb") return <span key={i} style={{ whiteSpace: "nowrap" }}>{s.t}</span>;
-    return <span key={i} style={{ whiteSpace: "nowrap", fontSize: 22, fontWeight: 700, color: "#FFFFFF", borderRadius: 4, padding: s.k === "hl" ? "0 4px" : 0, background: s.k === "hl" ? "rgba(45,212,191,0.12)" : "transparent" }}>{s.t}</span>;
-  };
-  const label = (text: string) => <span style={{ display: "block", fontFamily: MONO, fontSize: 16, lineHeight: "20px", fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", color: BOLT_COLOR, marginBottom: 2 }}>{text}</span>;
-  const body: React.CSSProperties = { margin: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6" };
-  return (
-    <div style={rsbCol}>
-      <EotHeading eyebrow={rsbEyebrow(id === "nova" ? "r-nova" : "r-practice", card.tag.split(" · ")[0])} title={card.name} />
-      <div className="bolt-anim" data-rsb-app={id} style={{ ...EOT_SURFACE, borderColor: BOLT_COLOR, flex: "1 1 0", minHeight: 0, padding: "20px 24px", display: "flex", gap: 24, ...eotEnter(80) }}>
-        <div style={{ flex: "0 0 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
-          <div>{rsbMonoTag(card.tag + " · Built on Bolt")}</div>
-          <p style={body}>{label("What it does")}{card.what.map(seg)}</p>
-          <p style={body}>{label("Why it matters")}{card.why.map(seg)}</p>
-          {id === "nova" && rsbNovaLines.map((t) => <p key={t} style={{ margin: 0, fontSize: 19, lineHeight: "27px", color: "#FFFFFF", borderLeft: `3px solid ${BOLT_COLOR}`, paddingLeft: 12 }}>{t}</p>)}
-        </div>
-        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ flexShrink: 0, display: "flex", justifyContent: "flex-end" }}>{rsbMonoTag("Sample data", "#D0DAE6", "#B8C8DA66")}</div>
-          <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
-            {id === "practice" ? (
-              <EotScrollFrame label={card.name + " dashboard, scrollable"} still={still}><PracticeDashboard eot="open" /></EotScrollFrame>
-            ) : (
-              <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
-                <div style={{ width: "100%", zoom: RSB_NOVA_ZOOM, borderRadius: 12, boxShadow: "0 0 0 1px #B8C8DA66" }}><NovaBidPanel /></div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // v1.1: a product scene in the look of the Accelerate deck's PracticeEdge slide, re-drawn in the EOT canvas: header row
 // (product dot, name, status pill, tags), the problem and what it does in two columns, four metric cards, a "coming"
 // line with the data note, and one bold closing line. AccPractice and AccHeader are the reference and are not used here.
@@ -7193,6 +7152,50 @@ function RsbPractice() {
     problem="The quarterly business review (QBR) is a static slide deck, out of date the day after it's presented."
     does="One live view of the partnership: purchasing, rebates and inventory, pulled automatically from eight to ten back-end systems. The rep presents it each quarter, and the practice can open it any day in between."
     coming="Asking questions about the data in plain English" note="Synthetic, rounded figures · most recent quarter" closing={rsbSegText(card.why)} />;
+}
+
+// r-nova: the same template in Nova's colour. Every figure is computed from NOVA_SPEND and novaBidRows, the constants
+// NovaBidPanel reads, so the two always agree. The bar pairs grow category by category, the three numbers count up,
+// and the savings card is last.
+const RSB_NOVA_T = { row0: 500, rowGap: 200, pair: 100, barMs: 420, count: [900, 1100, 1400], pct: 2200 };
+function RsbNova() {
+  const c = NOVA_COLOR;
+  const T = RSB_NOVA_T;
+  const card = eotProofCards.find((x) => x.id === "nova") ?? eotProofCards[0];
+  const competitor = novaBidRows.reduce((t, r) => t + r.competitor, 0);
+  const mckesson = novaBidRows.reduce((t, r) => t + r.mckesson, 0);
+  const advantage = mckesson - competitor;
+  const pctOfSpend = ((advantage / NOVA_SPEND) * 100).toFixed(2) + "%";
+  const top = Math.max(...novaBidRows.map((r) => Math.max(r.competitor, r.mckesson)));
+  const millions = (to: number, i: number) => <>{"$"}<RsbCount to={to} delay={T.count[i]} ms={RSB_APP_T.countMs} fmt={(n) => (n / 1000000).toFixed(2)} />{"M"}</>;
+  const bar = (v: number, fill: string, at: number) => <span aria-hidden="true" className="bolt-anim" style={{ display: "block", height: 8, width: `${(v / top) * 100}%`, minWidth: 3, borderRadius: 4, background: fill, transformOrigin: "left center", ...rsbPlay("rsbGrowX", at, T.barMs) }} />;
+  const key = (fill: string, text: string) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span aria-hidden="true" style={{ width: 14, height: 8, borderRadius: 4, background: fill }} />{text}</span>;
+  const cards: RsbAppCard[] = [
+    { title: "Offer by category", tells: "Where the McKesson proposal beats the competitor's offer, line by line.", body: (
+      <div data-rsb-nova-bars style={{ width: "100%", display: "grid", gap: 6 }}>
+        {novaBidRows.map((r, i) => (
+          <div key={r.category} style={{ display: "grid", gap: 3 }}>
+            <span className="bolt-anim" style={{ fontSize: 18, lineHeight: "21px", color: "#E2EAF2", whiteSpace: "nowrap", ...rsbPlay("eotFade", T.row0 + i * T.rowGap, 240) }}>{r.category}</span>
+            {bar(r.competitor, "#94A3B8", T.row0 + i * T.rowGap)}
+            {bar(r.mckesson, c, T.row0 + i * T.rowGap + T.pair)}
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 18, marginTop: 4, fontSize: 18, lineHeight: "22px", color: "#E2EAF2" }}>{key("#94A3B8", "Competitor")}{key(c, "McKesson")}</div>
+      </div>
+    ) },
+    { title: "Competitor package", tells: "What the practice is being offered today.", body: <span data-rsb-nova-num="competitor">{rsbAppBig(millions(competitor, 0))}</span> },
+    { title: "McKesson package", tells: "The total value of the proposal Nova builds.", body: <span data-rsb-nova-num="mckesson">{rsbAppBig(millions(mckesson, 1))}</span> },
+    { title: "Savings advantage", tells: "How much better off the practice is with McKesson, in dollars and as a share of annual spend.", body: (
+      <div>
+        <span data-rsb-nova-num="advantage">{rsbAppBig(<>{"$"}<RsbCount to={advantage} delay={T.count[2]} ms={RSB_APP_T.countMs} fmt={(n) => String(Math.round(n / 1000))} />{"K"}</>)}</span>
+        <p className="bolt-anim" data-rsb-nova-num="pct" style={{ margin: "14px 0 0", fontSize: 24, lineHeight: "32px", color: "#E2EAF2", ...rsbPlay("eotFade", T.pct, 240) }}><strong style={{ fontFamily: MONO, color: "#FFFFFF" }}>{pctOfSpend}</strong>{" of annual spend"}</p>
+      </div>
+    ) },
+  ];
+  return <RsbAppScene id="nova" eyebrow={rsbEyebrow("r-nova", "Pricing")} name={card.name} status={card.tag.split(" · ")[1]} color={c} split={[1, 1]} who="the analyst" cards={cards}
+    problem="Pricing analysts build each deal model in Excel on their own laptops. It is slow, hard to audit, and the know-how leaves when people do."
+    does={rsbSegText(card.what) + " One source of price for every Bolt app."}
+    coming="AI pricing recommendations, subject to AI review board approval" note="Synthetic, rounded figures · sample practice" closing={rsbSegText(card.why)} />;
 }
 
 // r-engage: the engagement matrix, drawn larger so its smallest text clears the deck's 16px floor
@@ -7712,7 +7715,7 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
     </div>
   );
   if (id === "r-practice") return <RsbPractice />;
-  if (id === "r-nova") return <RsbProofApp id="nova" still={still} />;
+  if (id === "r-nova") return <RsbNova />;
   if (id === "r-title") return <RsbTitle />;
   if (id === "r-ship") return <RsbShip />;
   if (id === "r-next") return <RsbNext />;
