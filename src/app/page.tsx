@@ -6997,7 +6997,51 @@ const RSB_CSS = `
 @keyframes rsbMark { from { background-color: transparent; color: inherit; } to { background-color: rgba(45,212,191,0.3); color: #FFFFFF; } }
 @keyframes rsbScan { from { top: -70px; } to { top: 100%; } }
 [data-eot-motion="off"] [data-rsb-engage] circle { display: none; }
+@keyframes rsbGrowX { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes rsbGrowY { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes rsbRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rsbGlow { 0% { text-shadow: none; } 40% { text-shadow: 0 0 26px rgba(245,158,11,0.85); } 100% { text-shadow: none; } }
+@keyframes rsbWipe { from { clip-path: inset(0 var(--rsb-a) 0 0); } to { clip-path: inset(0 var(--rsb-b) 0 0); } }
+@keyframes rsbDraw { from { stroke-dasharray: 1.05 1.05; stroke-dashoffset: 1.05; } to { stroke-dasharray: 1.05 1.05; stroke-dashoffset: 0; } }
+@keyframes rsbSlide { from { left: 0; } }
 `;
+// v1.1 build on entry. A scene builds once each time it is entered (the presenter remounts it), then nothing moves.
+// Every animated element carries bolt-anim, so motion off and the print view show its end state. One ease throughout.
+const rsbPlay = (name: string, delayMs: number, ms: number): React.CSSProperties => ({ animation: `${name} ${ms}ms ${EOT_EASE} ${delayMs}ms both` });
+// The same ease in numbers, cubic-bezier(.2,.7,.2,1): the value at time x, and the time at which the value reaches p
+const rsbBez = (a: number, b: number, t: number) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+const rsbSolve = (a: number, b: number, target: number) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (rsbBez(a, b, mid) < target) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+const rsbEase = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : rsbBez(0.7, 1, rsbSolve(0.2, 0.2, x)));
+const rsbEaseTime = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : rsbBez(0.2, 0.2, rsbSolve(0.7, 1, p)));
+// Counts from 0 up to its value and ends exactly on it; never shows a value past the final one
+function RsbCount({ to, fmt, delay = 0, ms = 800 }: { to: number; fmt: (n: number) => string; delay?: number; ms?: number }) {
+  const reduced = useEotReduced();
+  const [v, setV] = useState(reduced ? to : 0);
+  useEffect(() => {
+    if (reduced) { setV(to); return; }
+    setV(0);
+    let raf = 0;
+    let t0 = 0;
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      const x = Math.min(1, (now - t0) / ms);
+      setV(x >= 1 ? to : Math.min(to, to * rsbEase(x)));
+      if (x < 1) raf = requestAnimationFrame(tick);
+    };
+    const timer = window.setTimeout(() => { raf = requestAnimationFrame(tick); }, delay);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(raf); };
+  }, [reduced, to, delay, ms]);
+  return <>{fmt(v)}</>;
+}
+// The EotHeading block without its entrance: on a scene that builds, the eyebrow and title are there from the first frame
+function RsbHeading({ eyebrow, title, size = 56 }: { eyebrow: string; title: string; size?: number }) {
+  return (
+    <div data-eot-heading style={{ height: 112, flexShrink: 0 }}>
+      <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{eyebrow}</p>
+      <h2 style={{ margin: 0, fontSize: size, lineHeight: "62px", fontWeight: 700, letterSpacing: -1, color: "#FFFFFF", whiteSpace: "nowrap" }}>{title}</h2>
+    </div>
+  );
+}
 const rsbMonoTag = (text: string, color: string = BOLT_COLOR, border = "rgba(45,212,191,0.45)") => (
   <span style={{ display: "inline-block", fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color, border: `1px solid ${border}`, borderRadius: 6, padding: "3px 10px" }}>{text}</span>
 );
@@ -7122,7 +7166,8 @@ function RsbTitle() {
   );
 }
 
-// r-ship: "How long to ship a business app?", rebuilt in the EOT canvas and fully built on arrival.
+// r-ship: "How long to ship a business app?", rebuilt in the EOT canvas. It builds on entry: era rows top to bottom
+// (name, bar, duration), the AI-assisted row last with one glow on its duration, then the four dated cards.
 // Every string below was copied on Dec 24, 2026 from the standalone Accelerate deck (accelerate-2026, section 02).
 // This repo's accEras and accInflections are an older copy and are not used here.
 const rsbShipEras: { era: string; years: string; ship: string; w: number }[] = [
@@ -7139,35 +7184,40 @@ const rsbShipCards: { when: string; text: string }[] = [
   { when: "2025–26", text: "Agents arrive: AI that takes actions to finish multi-step tasks, including writing and testing software." },
 ];
 const RSB_SHIP_TAG = "ILLUSTRATIVE TIMINGS";
+// Milliseconds. Rows start 320 apart; in a row the bar starts 60 after the name and the duration 400 after it.
+const RSB_SHIP_T = { row0: 100, rowGap: 320, fade: 240, bar: 60, barMs: 420, ship: 400, glowMs: 700, cards: 2250, cardGap: 110, cardMs: 300 };
 function RsbShip() {
+  const T = RSB_SHIP_T;
   return (
     <div style={rsbCol}>
       <div style={{ position: "relative", flexShrink: 0 }}>
-        <EotHeading eyebrow={rsbEyebrow("r-ship", "The wait keeps shrinking")} title="How long to ship a business app?" />
+        <RsbHeading eyebrow={rsbEyebrow("r-ship", "The wait keeps shrinking")} title="How long to ship a business app?" />
         <span data-rsb-ship-tag style={{ position: "absolute", right: 0, top: 0, fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 1, color: "#D0DAE6", border: "1px solid #B8C8DA66", borderRadius: 6, padding: "3px 10px" }}>{RSB_SHIP_TAG}</span>
       </div>
-      <div className="bolt-anim" style={{ ...rsbCol, gap: 22, ...eotEnter(80) }}>
+      <div style={{ ...rsbCol, gap: 22 }}>
         <div style={{ flexShrink: 0, display: "grid", gap: 12 }}>
           {rsbShipEras.map((e, i) => {
             const last = i === rsbShipEras.length - 1;
+            const t = T.row0 + i * T.rowGap;
+            const ship = `eotFade ${T.fade}ms ${EOT_EASE} ${t + T.ship}ms both`;
             return (
               <div key={e.era} data-rsb-era style={{ display: "grid", gridTemplateColumns: "330px minmax(0, 1fr)", gap: 24, alignItems: "center", height: 78 }}>
-                <div>
+                <div className="bolt-anim" style={rsbPlay("eotFade", t, T.fade)}>
                   <p style={{ margin: 0, fontSize: 32, lineHeight: "40px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>{e.era}</p>
                   <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", color: "#B8C8DA", whiteSpace: "nowrap" }}>{e.years}</p>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                   {/* the bar's share of the track leaves room for the longest label beside the full-width bar */}
-                  <span aria-hidden="true" data-rsb-era-bar style={{ flexShrink: 0, height: 58, width: `calc((100% - 240px) * ${e.w / 100})`, minWidth: 24, borderRadius: 8, background: last ? EOT_ORANGE : "linear-gradient(90deg, #475569, #94A3B8)" }} />
-                  <span style={{ fontSize: 34, lineHeight: "42px", fontWeight: 700, color: last ? EOT_ORANGE : "#FFFFFF", whiteSpace: "nowrap" }}>{e.ship}</span>
+                  <span aria-hidden="true" data-rsb-era-bar className="bolt-anim" style={{ transformOrigin: "left center", ...rsbPlay("rsbGrowX", t + T.bar, T.barMs), flexShrink: 0, height: 58, width: `calc((100% - 240px) * ${e.w / 100})`, minWidth: 24, borderRadius: 8, background: last ? EOT_ORANGE : "linear-gradient(90deg, #475569, #94A3B8)" }} />
+                  <span className="bolt-anim" data-rsb-era-ship style={{ fontSize: 34, lineHeight: "42px", fontWeight: 700, color: last ? EOT_ORANGE : "#FFFFFF", whiteSpace: "nowrap", animation: last ? `${ship}, rsbGlow ${T.glowMs}ms ease-out ${t + T.bar + T.barMs}ms both` : ship }}>{e.ship}</span>
                 </div>
               </div>
             );
           })}
         </div>
         <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18 }}>
-          {rsbShipCards.map((c) => (
-            <div key={c.when} data-rsb-ship-card style={{ ...EOT_SURFACE, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          {rsbShipCards.map((c, j) => (
+            <div key={c.when} data-rsb-ship-card className="bolt-anim" style={{ ...EOT_SURFACE, padding: "20px 24px", display: "flex", flexDirection: "column", justifyContent: "center", ...rsbPlay("rsbRise", T.cards + j * T.cardGap, T.cardMs) }}>
               <p style={{ margin: 0, fontFamily: MONO, fontSize: 20, lineHeight: "26px", fontWeight: 600, letterSpacing: 0.6, color: BOLT_COLOR }}>{c.when}</p>
               <p style={{ margin: "8px 0 0", fontSize: 26, lineHeight: "35px", color: "#FFFFFF" }}>{c.text}</p>
             </div>
@@ -7184,36 +7234,48 @@ const rsbNextCols: { label: string; head: string; body: string }[] = [
   { label: "NEXT 12–18 MONTHS · EXPECTED", head: "Teams of agents, people directing", body: "Several agents work in parallel on larger jobs. People set the direction and approve the result. The scarce skill becomes describing the problem clearly." },
   { label: "3–5 YEARS · SPECULATION", head: "Software built to order", body: "Describe a need and get a governed tool the same day. This is a possibility, not a forecast." },
 ];
+// Milliseconds: the cards, then the solid line, then the dashed segment (shorter, in the same time, so slower), then the bar
+const RSB_NEXT_T = { card0: 100, cardGap: 220, cardMs: 300, line: 900, lineMs: 800, dash: 1700, dashMs: 800, dotMs: 160, bar: 2550, barMs: 300 };
 function RsbNext() {
   // The rising line crosses the foot of the three cards: solid through now and next, dashed into the speculative column
   const W = EOT_CANVAS_W - 96, H = 150;
   const y = (x: number) => 124 - ((x - 60) / (W - 120)) * 100;
   const xs = [W / 6, W / 2, (5 * W) / 6];
   const split = W * 0.68;
+  const T = RSB_NEXT_T;
+  // Each segment is wiped in from the left; a dot fades in when the wipe's edge reaches it
+  const solid = { a: W - 58, b: W - split - 3 };
+  const dash = { a: W - split + 2, b: 0 };
+  const dotAt = xs.map((x, i) => i < 2
+    ? T.line + T.lineMs * rsbEaseTime((solid.a - (W - x)) / (solid.a - solid.b))
+    : T.dash + T.dashMs * rsbEaseTime((dash.a - (W - x)) / (dash.a - dash.b)));
+  const layer: React.CSSProperties = { position: "absolute", left: 0, bottom: 14, pointerEvents: "none" };
+  const wipe = (seg: { a: number; b: number }, at: number, ms: number) => ({ ...layer, ["--rsb-a" as string]: `${seg.a}px`, ["--rsb-b" as string]: `${seg.b}px`, ...rsbPlay("rsbWipe", at, ms) }) as React.CSSProperties;
   return (
     <div style={rsbCol}>
-      <div className="bolt-anim" data-eot-heading style={{ height: 112, flexShrink: 0, ...eotEnter(0) }}>
-        <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: BOLT_COLOR, whiteSpace: "nowrap" }}>{rsbEyebrow("r-next", "Where this is going")}</p>
-        {/* the EotHeading block at 46px: this title is too long for one line at 56px */}
-        <h2 data-rsb-title style={{ margin: 0, fontSize: 46, lineHeight: "62px", fontWeight: 700, letterSpacing: -1, color: "#FFFFFF", whiteSpace: "nowrap" }}>{"The hard part is moving from writing software to deciding what to build."}</h2>
-      </div>
-      <div className="bolt-anim" style={{ ...rsbCol, gap: 18, ...eotEnter(80) }}>
+      {/* the heading block at 46px: this title is too long for one line at 56px */}
+      <RsbHeading eyebrow={rsbEyebrow("r-next", "Where this is going")} title="The hard part is moving from writing software to deciding what to build." size={46} />
+      <div style={{ ...rsbCol, gap: 18 }}>
         <p style={{ margin: 0, flexShrink: 0, fontSize: 22, lineHeight: "30px", color: "#D0DAE6" }}>{"Agent: AI that takes actions with tools to finish a task, instead of only answering a question."}</p>
         <div style={{ position: "relative", flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 18 }}>
           {rsbNextCols.map((c, i) => (
-            <div key={c.label} data-rsb-next-col style={{ ...EOT_SURFACE, borderStyle: i === 2 ? "dashed" : "solid", padding: "26px 28px" }}>
+            <div key={c.label} data-rsb-next-col className="bolt-anim" style={{ ...EOT_SURFACE, borderStyle: i === 2 ? "dashed" : "solid", padding: "26px 28px", ...rsbPlay("rsbRise", T.card0 + i * T.cardGap, T.cardMs) }}>
               <p style={{ margin: 0, fontFamily: MONO, fontSize: 19, lineHeight: "26px", fontWeight: 600, letterSpacing: 1, color: i === 2 ? "#B8C8DA" : BOLT_COLOR }}>{c.label}</p>
               <p style={{ margin: "16px 0 0", fontSize: 40, lineHeight: "48px", fontWeight: 700, letterSpacing: -0.6, color: "#FFFFFF" }}>{c.head}</p>
               <p style={{ margin: "16px 0 0", fontSize: 26, lineHeight: "37px", color: "#D0DAE6" }}>{c.body}</p>
             </div>
           ))}
-          <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={{ position: "absolute", left: 0, bottom: 14, pointerEvents: "none" }}>
+          <svg aria-hidden="true" className="bolt-anim" data-rsb-next-line="solid" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={wipe(solid, T.line, T.lineMs)}>
             <path d={`M 60 ${y(60)} L ${split} ${y(split)}`} fill="none" stroke={BOLT_COLOR} strokeWidth={2.5} strokeLinecap="round" />
+          </svg>
+          <svg aria-hidden="true" className="bolt-anim" data-rsb-next-line="dashed" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={wipe(dash, T.dash, T.dashMs)}>
             <path d={`M ${split} ${y(split)} L ${W - 60} ${y(W - 60)}`} fill="none" stroke={BOLT_COLOR} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="3 9" />
-            {xs.map((x, i) => <circle key={x} cx={x} cy={y(x)} r={7} fill={i === 2 ? "#0B1A33" : BOLT_COLOR} stroke={BOLT_COLOR} strokeWidth={2.5} />)}
+          </svg>
+          <svg aria-hidden="true" viewBox={`0 0 ${W} ${H}`} width={W} height={H} style={layer}>
+            {xs.map((x, i) => <circle key={x} className="bolt-anim" cx={x} cy={y(x)} r={7} fill={i === 2 ? "#0B1A33" : BOLT_COLOR} stroke={BOLT_COLOR} strokeWidth={2.5} style={rsbPlay("eotFade", Math.round(dotAt[i]), T.dotMs)} />)}
           </svg>
         </div>
-        <EotBar tone="white" style={{ flexShrink: 0 }} text="When building gets cheap, what matters is choosing well and keeping it safe." />
+        <div className="bolt-anim" data-rsb-next-bar style={{ flexShrink: 0, ...rsbPlay("rsbRise", T.bar, T.barMs) }}><EotBar tone="white" text="When building gets cheap, what matters is choosing well and keeping it safe." /></div>
       </div>
     </div>
   );
