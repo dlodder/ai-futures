@@ -7046,20 +7046,27 @@ const rsbMonoTag = (text: string, color: string = BOLT_COLOR, border = "rgba(45,
   <span style={{ display: "inline-block", fontFamily: MONO, fontSize: 16, lineHeight: "22px", fontWeight: 600, letterSpacing: 0.4, textTransform: "uppercase", color, border: `1px solid ${border}`, borderRadius: 6, padding: "3px 10px" }}>{text}</span>
 );
 
-// r-proof: the EOT stat strip's values (eotProofStats) as three large tiles, with the as-of date and a closing bar
+// r-proof: the EOT stat strip's values (eotProofStats) and the number of teams building (the length of the EOT value
+// scene's team list, eotTeams) as four large tiles, with the as-of date and a closing bar. Tiles rise in 120ms apart and
+// each number counts up from 0 over 800ms; the closing bar is last.
+const rsbProofStats: { prefix: string; to: number; label: string }[] = [...eotProofStats.map(({ prefix, to, label }) => ({ prefix, to, label })), { prefix: "", to: eotTeams.length, label: "teams building" }];
+const RSB_PROOF_T = { tile0: 150, tileGap: 120, tileMs: 300, countMs: 800, barGap: 140, barMs: 300 };
 function RsbProof() {
+  const T = RSB_PROOF_T;
+  const bar = T.tile0 + (rsbProofStats.length - 1) * T.tileGap + T.countMs + T.barGap;
   return (
-    <div className="bolt-anim" style={{ ...rsbCol, gap: 18, ...eotEnter(80) }}>
+    <div style={{ ...rsbCol, gap: 18 }}>
       <p data-rsb-asof style={{ margin: 0, flexShrink: 0, fontFamily: MONO, fontSize: 18, lineHeight: "24px", fontWeight: 600, letterSpacing: 1.2, color: "#B8C8DA" }}>{"AS OF " + RSB_CONFIG.asOf.toUpperCase()}</p>
-      <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${eotProofStats.length}, minmax(0, 1fr))`, gap: 18 }}>
-        {eotProofStats.map((st) => (
-          <div key={st.label} data-rsb-stat style={{ ...EOT_SURFACE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 28px", textAlign: "center" }}>
-            <span style={{ fontSize: 208, lineHeight: "216px", fontWeight: 700, letterSpacing: -4, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.prefix + st.to}</span>
-            <span style={{ marginTop: 10, fontSize: 34, lineHeight: "42px", fontWeight: 600, color: "#FFFFFF" }}>{st.label}</span>
+      <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${rsbProofStats.length}, minmax(0, 1fr))`, gap: 18 }}>
+        {rsbProofStats.map((st, i) => (
+          <div key={st.label} data-rsb-stat className="bolt-anim" style={{ ...EOT_SURFACE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 20px", textAlign: "center", ...rsbPlay("rsbRise", T.tile0 + i * T.tileGap, T.tileMs) }}>
+            <span data-rsb-stat-num style={{ fontSize: 176, lineHeight: "184px", fontWeight: 700, letterSpacing: -4, color: BOLT_COLOR, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{st.prefix}<RsbCount to={st.to} delay={T.tile0 + i * T.tileGap} ms={T.countMs} fmt={(n) => String(Math.round(n))} /></span>
+            {/* two lines reserved, so the four numbers share one baseline whether a label wraps or not */}
+            <span style={{ marginTop: 10, minHeight: 80, fontSize: 32, lineHeight: "40px", fontWeight: 600, color: "#FFFFFF", textWrap: "balance" }}>{st.label}</span>
           </div>
         ))}
       </div>
-      <EotBar style={{ flexShrink: 0 }} text="Nine applications in Provider Solutions: one example of how a business unit can do this inside McKesson's standards." />
+      <div className="bolt-anim" data-rsb-proof-bar style={{ flexShrink: 0, ...rsbPlay("rsbRise", bar, T.barMs) }}><EotBar text="Nine applications in Provider Solutions: one example of how a business unit can do this inside McKesson's standards." /></div>
     </div>
   );
 }
@@ -7398,27 +7405,35 @@ const rsbTightening = [
   "Architecture and AI review board approvals, alerting, recovery tests and penetration tests.",
 ];
 const RSB_GREEN = "#4ADE80";
+// Milliseconds. The panels and their headings are there from the first frame; rows arrive 140 apart, left column then
+// right, each glyph drawing itself as its text fades in; the footer line is last.
+const RSB_STATUS_T = { row0: 150, rowGap: 140, drawMs: 220, fade: 240, footGap: 200 };
 function RsbStatus() {
-  const check = <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 4 }}><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={RSB_GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-  const ring = <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" style={{ flexShrink: 0, marginTop: 4 }}><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8C8DA" strokeWidth="2.2" /></svg>;
-  const column = (head: string, sub: string | null, items: string[], glyph: React.ReactNode, kind: string) => (
+  const T = RSB_STATUS_T;
+  const draw = (at: number): React.CSSProperties => ({ animation: `rsbDraw ${T.drawMs}ms ${EOT_EASE} ${at}ms both, eotFade 60ms linear ${at}ms both` });
+  const glyphBox = { "aria-hidden": true, focusable: false, width: 28, height: 28, viewBox: "0 0 24 24", style: { flexShrink: 0, marginTop: 4 } } as const;
+  const check = (at: number) => <svg {...glyphBox}><path className="bolt-anim" pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={RSB_GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={draw(at)} /></svg>;
+  const ring = (at: number) => <svg {...glyphBox}><circle className="bolt-anim" pathLength={1} cx="12" cy="12" r="6.5" fill="none" stroke="#B8C8DA" strokeWidth="2.2" style={draw(at)} /></svg>;
+  const column = (head: string, sub: string | null, items: string[], glyph: (at: number) => React.ReactNode, kind: string, t0: number) => (
     <div data-rsb-status={kind} style={{ ...EOT_SURFACE, minWidth: 0, minHeight: 0, padding: "24px 28px", display: "flex", flexDirection: "column" }}>
       <p style={{ margin: 0, flexShrink: 0, fontSize: 30, lineHeight: "38px", fontWeight: 700, color: "#FFFFFF" }}>{head}</p>
       {sub && <p data-rsb-plan style={{ margin: "4px 0 0", flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#B8C8DA" }}>{sub}</p>}
       <ul style={{ listStyle: "none", margin: 0, padding: 0, flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
-        {items.map((t) => <li key={t} style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 24, lineHeight: "33px", color: "#E2EAF2" }}>{glyph}<span>{t}</span></li>)}
+        {items.map((t, i) => <li key={t} data-rsb-status-row style={{ display: "flex", gap: 14, alignItems: "flex-start", fontSize: 24, lineHeight: "33px", color: "#E2EAF2" }}>{glyph(t0 + i * T.rowGap)}<span className="bolt-anim" style={rsbPlay("eotFade", t0 + i * T.rowGap, T.fade)}>{t}</span></li>)}
       </ul>
     </div>
   );
+  const right0 = T.row0 + rsbBlocksToday.length * T.rowGap;
+  const foot = right0 + (rsbTightening.length - 1) * T.rowGap + T.fade + T.footGap;
   return (
     <div style={rsbCol}>
-      <EotHeading eyebrow={rsbEyebrow("r-status", "Where it stands")} title="Built to be safe, and getting stricter." />
-      <div className="bolt-anim" style={{ ...rsbCol, gap: 16, ...eotEnter(80) }}>
+      <RsbHeading eyebrow={rsbEyebrow("r-status", "Where it stands")} title="Built to be safe, and getting stricter." />
+      <div style={{ ...rsbCol, gap: 16 }}>
         <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridTemplateRows: "minmax(0, 1fr)", gap: 18 }}>
-          {column("Blocks unsafe work today", null, rsbBlocksToday, check, "today")}
-          {column("Being tightened now", RSB_CONFIG.namePlan ? "Tracked in the CIO's 90-day plan" : null, rsbTightening, ring, "tightening")}
+          {column("Blocks unsafe work today", null, rsbBlocksToday, check, "today", T.row0)}
+          {column("Being tightened now", RSB_CONFIG.namePlan ? "Tracked in the CIO's 90-day plan" : null, rsbTightening, ring, "tightening", right0)}
         </div>
-        <p data-rsb-status-foot style={{ margin: 0, flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6" }}>{"No AI models run inside any Bolt app today."}</p>
+        <p className="bolt-anim" data-rsb-status-foot style={{ margin: 0, flexShrink: 0, fontSize: 20, lineHeight: "28px", color: "#D0DAE6", ...rsbPlay("eotFade", foot, T.fade) }}>{"No AI models run inside any Bolt app today."}</p>
       </div>
     </div>
   );
@@ -7609,7 +7624,7 @@ function RsbScene({ id, still = false }: { id: RsbSceneId; still?: boolean }) {
   );
   if (id === "r-proof") return (
     <div style={rsbCol}>
-      <EotHeading eyebrow={rsbEyebrow(id, "Proof")} title="What is running today." />
+      <RsbHeading eyebrow={rsbEyebrow(id, "Proof")} title="What is running today." />
       <RsbProof />
     </div>
   );
