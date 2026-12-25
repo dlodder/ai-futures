@@ -7105,10 +7105,10 @@ function RsbAppScene({ id, eyebrow, name, status, color, split, problem, does, w
       </div>
       <div style={{ flex: "1 1 0", minHeight: 0, display: "grid", gridTemplateColumns: `repeat(${cards.length}, minmax(0, 1fr))`, gridTemplateRows: "minmax(0, 1fr)", gap: 18, marginTop: 20 }}>
         {cards.map((cd, i) => (
-          <div key={cd.title} data-rsb-app-card className="bolt-anim" style={{ boxSizing: "border-box", minWidth: 0, borderRadius: 16, padding: "18px 20px", border: `2px solid ${color}77`, background: "rgba(16,34,66,0.75)", display: "grid", gridTemplateRows: "auto 216px minmax(0, 1fr)", ...rsbPlay("rsbRise", T.card0 + i * T.cardGap, T.cardMs) }}>
+          <div key={cd.title} data-rsb-app-card className="bolt-anim" style={{ boxSizing: "border-box", minWidth: 0, borderRadius: 16, padding: "18px 20px", border: `2px solid ${color}77`, background: "rgba(16,34,66,0.75)", display: "grid", gridTemplateRows: "auto 236px minmax(0, 1fr)", ...rsbPlay("rsbRise", T.card0 + i * T.cardGap, T.cardMs) }}>
             <p style={{ margin: 0, fontSize: 28, lineHeight: "36px", fontWeight: 700, color: "#FFFFFF" }}>{cd.title}</p>
             <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>{cd.body}</div>
-            <p style={{ margin: 0, fontSize: 22, lineHeight: "30px", color: "#E2EAF2", alignSelf: "start" }}><strong style={{ color }}>{`What this tells ${who}: `}</strong>{cd.tells}</p>
+            <p style={{ margin: "8px 0 0", fontSize: 22, lineHeight: "30px", color: "#E2EAF2", alignSelf: "start" }}><strong style={{ color }}>{`What this tells ${who}: `}</strong>{cd.tells}</p>
           </div>
         ))}
       </div>
@@ -7171,7 +7171,7 @@ function RsbNova() {
   const pctOfSpend = ((advantage / NOVA_SPEND) * 100).toFixed(2) + "%";
   const top = Math.max(...novaBidRows.map((r) => Math.max(r.competitor, r.mckesson)));
   const millions = (to: number, i: number) => <>{"$"}<RsbCount to={to} delay={T.count[i]} ms={RSB_APP_T.countMs} fmt={(n) => (n / 1000000).toFixed(2)} />{"M"}</>;
-  const bar = (v: number, fill: string, at: number) => <span aria-hidden="true" className="bolt-anim" style={{ display: "block", height: 8, width: `${(v / top) * 100}%`, minWidth: 3, borderRadius: 4, background: fill, transformOrigin: "left center", ...rsbPlay("rsbGrowX", at, T.barMs) }} />;
+  const bar = (v: number, fill: string, at: number) => <span aria-hidden="true" className="bolt-anim" style={{ display: "block", height: 10, width: `${(v / top) * 100}%`, minWidth: 3, borderRadius: 4, background: fill, transformOrigin: "left center", ...rsbPlay("rsbGrowX", at, T.barMs) }} />;
   const key = (fill: string, text: string) => <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><span aria-hidden="true" style={{ width: 14, height: 8, borderRadius: 4, background: fill }} />{text}</span>;
   const cards: RsbAppCard[] = [
     { title: "Offer by category", tells: "Where the McKesson proposal beats the competitor's offer, line by line.", body: (
@@ -7183,7 +7183,7 @@ function RsbNova() {
             {bar(r.mckesson, c, T.row0 + i * T.rowGap + T.pair)}
           </div>
         ))}
-        <div style={{ display: "flex", gap: 18, marginTop: 4, fontSize: 18, lineHeight: "22px", color: "#E2EAF2" }}>{key("#94A3B8", "Competitor")}{key(c, "McKesson")}</div>
+        <div style={{ display: "flex", gap: 18, marginTop: 8, fontSize: 18, lineHeight: "22px", color: "#E2EAF2" }}>{key("#94A3B8", "Competitor")}{key(c, "McKesson")}</div>
       </div>
     ) },
     { title: "Competitor package", tells: "What the practice is being offered today.", body: <span data-rsb-nova-num="competitor">{rsbAppBig(millions(competitor, 0))}</span> },
