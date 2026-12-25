@@ -6973,7 +6973,7 @@ const rsbRunOfShow: { id: RsbSceneId; act: RsbAct; label: string; minutes: strin
   { id: "r-title", act: "Ready", label: "Title", minutes: "0:15" },
   { id: "r-ship", act: "Ready", label: "How long to ship a business app?", minutes: "0:45" },
   { id: "r-next", act: "Ready", label: "Where technology is going", minutes: "1:30" },
-  { id: "r-film-bolt", act: "Set", label: "Film: Bolt", minutes: "2:00" },
+  { id: "r-film-bolt", act: "Set", label: "Film: Bolt", minutes: "2:22" },
   { id: "r-what", act: "Set", label: "What is Bolt?", minutes: "2:00" },
   { id: "r-changes", act: "Set", label: "What it changes", minutes: "2:00" },
   { id: "r-outside", act: "Set", label: "Outside Bolt, and on Bolt", minutes: "2:30" },
@@ -6986,6 +6986,9 @@ const rsbRunOfShow: { id: RsbSceneId; act: RsbAct; label: string; minutes: strin
   { id: "r-engage", act: "Bolt", label: "How to engage", minutes: "1:30" },
   { id: "r-ask", act: "Bolt", label: "What's next, and the ask", minutes: "1:30" },
 ];
+// The planned total is the sum of the 16 planned times, as m:ss; the landing page shows it in the hero tile and the run of show
+const rsbPlannedSeconds = rsbRunOfShow.reduce((t, r) => { const [m, sec] = r.minutes.split(":").map(Number); return t + m * 60 + sec; }, 0);
+const RSB_PLANNED = `${Math.floor(rsbPlannedSeconds / 60)}:${String(rsbPlannedSeconds % 60).padStart(2, "0")}`;
 // Act marker: every scene's eyebrow starts with its act and number, for example "SET · 08 · Outside Bolt, and on Bolt"
 const rsbEyebrow = (id: RsbSceneId, text: string) => {
   const i = rsbSceneIds.indexOf(id);
@@ -7921,7 +7924,7 @@ function RsbPage({ onNavigate }: { onNavigate: Navigate }) {
       <SolHero eyebrow={"Decks · Technology update · Jan 20"} name={RSB_NAME} color={BOLT_COLOR}
         line1="Software used to take years. Now it takes weeks, and it can be safe."
         line2="Three acts for senior leaders: why now, how Bolt keeps building safe, and what is running today."
-        tiles={[{ head: "16 scenes", label: "About 28 minutes", sub: "" }, { head: "2 films", label: "Play inside the deck", sub: "" }, { head: "Keyboard", label: "Clicker-friendly", sub: "" }]}
+        tiles={[{ head: "16 scenes", label: RSB_PLANNED + " planned", sub: "" }, { head: "2 films", label: "Play inside the deck", sub: "" }, { head: "Keyboard", label: "Clicker-friendly", sub: "" }]}
         sections={sections} />
       <div style={{ marginTop: 20, display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 14 }}>
         <BoltButton onClick={() => setPresenting(0)} style={{ background: BOLT_COLOR, color: "#0B1A33", borderColor: BOLT_COLOR, fontSize: 18, padding: "12px 22px" }}><span>{"Start presenting"}</span><BoltIcon kind="arrow" /></BoltButton>
@@ -7937,7 +7940,7 @@ function RsbPage({ onNavigate }: { onNavigate: Navigate }) {
           <p id="rsb-motion-help" style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: "#B8C8DA" }}>Turn off to show each scene in its finished state.</p>
         </div>
       </div>
-      <SolSection id="rsb-run" num="01" label="Run of show" title="Sixteen scenes, three acts" sub="Select a scene to start presenting from there." icon="list" color={BOLT_COLOR}>
+      <SolSection id="rsb-run" num="01" label="Run of show" title="Sixteen scenes, three acts" sub={"Select a scene to start presenting from there. Planned time " + RSB_PLANNED + "."} icon="list" color={BOLT_COLOR}>
         {rsbActs.map((act) => (
           <div key={act} data-rsb-act-group={act} style={{ marginBottom: 18 }}>
             <p style={{ margin: "0 0 10px", fontFamily: MONO, fontSize: 13, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", color: BOLT_COLOR }}>{act}</p>
